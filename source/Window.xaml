@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Starlit Observatory" Width="1080" Height="800" MinWidth="820" MinHeight="560" WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}" FontFamily="{DynamicResource UiFont}" FontSize="14"
-        UseLayoutRounding="True" SnapsToDevicePixels="True">
+        UseLayoutRounding="True">
     <Window.Resources>
         <!-- Every color here is named by key; Themes.cs holds the values for each theme. -->
         <!-- thin scroll bars -->
@@ -495,6 +495,7 @@
                     <TextBlock Text="Links" Style="{StaticResource Title}" Margin="0,0,0,8"/>
                     <DockPanel Margin="0,0,0,8"><Button x:Name="LinkHome" DockPanel.Dock="Right" Content="theultraplace.com" Style="{StaticResource Btn}" MinWidth="190"/><StackPanel><TextBlock Text="The Ultra+ Wiki"/><TextBlock Text="Homepage" Style="{StaticResource Dim}"/></StackPanel></DockPanel>
                     <DockPanel Margin="0,0,0,8"><Button x:Name="LinkDiscord" DockPanel.Dock="Right" Content="discord.gg/UltraPlace" Style="{StaticResource Btn}" MinWidth="190"/><StackPanel><TextBlock Text="The Ultra Place"/><TextBlock Text="Discord: questions, ideas and help" Style="{StaticResource Dim}"/></StackPanel></DockPanel>
+                    <DockPanel Margin="0,0,0,8"><Button x:Name="LinkGive" DockPanel.Dock="Right" Content="ko-fi.com/kronir" Style="{StaticResource Btn}" MinWidth="190"/><StackPanel><TextBlock Text="Ko-fi"/><TextBlock Text="Donations, if you'd like to support the app" Style="{StaticResource Dim}"/></StackPanel></DockPanel>
                     <DockPanel><Button x:Name="LinkCode" DockPanel.Dock="Right" Content="GitHub" Style="{StaticResource Btn}" MinWidth="190"/><StackPanel><TextBlock Text="Source code and downloads"/><TextBlock Text="Report a problem there, too" Style="{StaticResource Dim}"/></StackPanel></DockPanel>
                 </StackPanel></Border>
                 <Border Style="{StaticResource Card}" Margin="0,10,0,0" Width="720"><StackPanel>

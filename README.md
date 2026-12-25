@@ -4,6 +4,8 @@ Shows what your Windows PC is doing, and which apps are writing to your drives.
 
 It started with a driver bug that quietly wrote hundreds of gigabytes to an SSD. Windows doesn't make that easy to see. This app does.
 
+![Write Trails in the Nebula theme: a message that NVDisplay.Container.exe wrote 433 GB on 10 days, above a bar chart of the past two months with those days highlighted](images/write-trails-nebula.png)
+
 ## What it does
 
 - **Overview:** processor, memory, graphics load, graphics memory, drives and network, with a graph of the last hour.
@@ -14,6 +16,52 @@ It started with a driver bug that quietly wrote hundreds of gigabytes to an SSD.
 - Themes: System, Light, Dark, Nebula, Glass (your wallpaper, blurred) and Void (black and gray, for OLED screens).
 
 It only looks. It never closes, blocks, cleans or changes anything.
+
+## Screenshots
+
+### Write Trails
+
+Pick an app to see its days, or a day to see its apps. This is the driver bug, on its worst day:
+
+![Write Trails in the Glass theme: NVDisplay.Container.exe day by day, with 89.6 GB on November 12 against a usual day of 32 MB](images/write-trails-one-app-glass.png)
+
+What reached the drives today, app by app:
+
+![Write Trails in the Nebula theme: a table of apps with the drive, how much reached it, and how much the app asked for](images/write-trails-apps-nebula.png)
+
+### VRAM
+
+A game starting up:
+
+![The VRAM page in the Nebula theme: 11.1 GB in use, a graph that climbs as a game starts, and a table of apps](images/vram-nebula.png)
+
+### Drives
+
+![The Drives page in the Nebula theme: four SSDs with wear, total written, days switched on and temperature](images/drives-nebula.png)
+
+### Stargazer
+
+In Nebula, in Glass with the mouse over the drives, and in Dark with its right-click menu:
+
+<p>
+  <img src="images/stargazer-nebula.png" width="30%" align="top" alt="Stargazer in the Nebula theme, showing the clock, weather, system, network, drives, top processes and Write Trails">
+  <img src="images/stargazer-drive-activity-glass.png" width="30%" align="top" alt="Stargazer in the Glass theme, showing what each drive is reading and writing">
+  <img src="images/stargazer-menu-dark.png" width="30%" align="top" alt="Stargazer in the Dark theme with its right-click menu open">
+</p>
+
+### Themes
+
+| Light | Dark |
+|---|---|
+| ![The Overview page in the Light theme](images/overview-light.png) | ![The Overview page in the Dark theme](images/overview-dark.png) |
+
+| Nebula | Glass |
+|---|---|
+| ![The Overview page in the Nebula theme](images/overview-nebula.png) | ![The Overview page in the Glass theme](images/overview-glass.png) |
+
+| Void |
+|---|
+| <img src="images/overview-void.png" width="50%" alt="The Overview page in the Void theme"> |
 
 ## Requirements
 
@@ -48,7 +96,9 @@ Closing the window keeps the app in the tray, beside the clock. Right-click its 
 
 NVMe drives report wear and totals in a standard way. SATA drives don't, and makers number their figures differently, so the app only shows those it knows (Samsung, Crucial, Micron, Intel, Kingston, WD and SanDisk). Totals are in decimal TB (1,000 GB), as drive makers rate them; tools that count 1,024 GB show about 9% less. USB drives, and drives behind some RAID drivers, don't pass their record on. The app asks questions only: it runs no tests and never writes to a drive.
 
-It is a hint, not a guarantee. Drives can fail without a warning, so keep backups.
+"Reserve left" (called "Spare space left" in version 1.0) is not free space. NVMe drives keep some memory in reserve, out of sight of Windows, to replace parts that wear out. 100% means all of that reserve is still there.
+
+The health record is a hint, not a guarantee. Drives can fail without a warning, so keep backups.
 
 ## What it uses itself
 
@@ -100,6 +150,7 @@ The code keeps to C# 5, because that is what the compiler included with Windows 
 - Made by [Kronir](https://github.com/Kronir10).
 - Homepage: [The Ultra+ Wiki](https://theultraplace.com/)
 - Discord: [The Ultra Place](https://discord.gg/UltraPlace)
+- Donations, if you'd like to support the app: [Ko-fi](https://ko-fi.com/kronir)
 - Weather data by [Open-Meteo.com](https://open-meteo.com/).
 - Nebula, Glass and Void use the Lato font if it is installed.
 

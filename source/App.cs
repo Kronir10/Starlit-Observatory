@@ -26,8 +26,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Starlit Observatory")]
 [assembly: AssemblyCompany("Kronir")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Kronir")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 namespace Observatory
@@ -131,6 +131,7 @@ namespace Observatory
             Get<Button>("AlertNext").Click += delegate { oddAt = (oddAt + 1) % Math.Max(1, odd.Count); Alert(); }; Get<Button>("AlertShow").Click += delegate { if (odd.Count > 0) { Get<TextBox>("FindWrites").Clear(); app = odd[oddAt].App; appDrive = ""; day = odd[oddAt].Today ? (DateTime?)null : odd[oddAt].Biggest; Writes(); } };
             chart.Picked += delegate(DateTime d) { day = d == DateTime.Today ? (DateTime?)null : d; Writes(); };
             ListBox apps = Get<ListBox>("Apps"); apps.SelectionChanged += delegate { if (filling) return; Row r = apps.SelectedItem as Row; app = r == null ? null : r.App; appDrive = r == null ? "" : r.Drive; Days(); FileRows(); }; apps.PreviewMouseWheel += Wheel; Get<ListBox>("Files").PreviewMouseWheel += Wheel; ListBox cl = Get<ListBox>("CardApps"); cl.PreviewMouseWheel += Wheel; cl.SelectionChanged += delegate { if (filling) return; Row r = cl.SelectedItem as Row; cardApp = r == null || r.App == Rest0 ? null : r.App; CardPage(); }; Get<Button>("CardAll").Click += delegate { cardApp = null; CardPage(); };
+            Window.DpiChanged += delegate { Window.Dispatcher.BeginInvoke(new Action(delegate { Afresh(Window); }), DispatcherPriority.Loaded); };        // sizes were rounded for the old scaling; without this, text and icons can end up a pixel out of shape
             Size0(); Window.SourceInitialized += delegate { PutBack(); Paint(); }; Window.Activated += delegate { Rest(false); }; Window.Deactivated += delegate { Rest(true); }; Window.IsVisibleChanged += delegate { if (Window.IsVisible) { Writes(); if (metric >= 0) DrawGraph(); } CardFeed(); };
             Window.Closing += delegate(object o, CancelEventArgs e) { if (leaving) return; KeepPlace(); if (star.Shown || stay) { gazer.TidySoon(); e.Cancel = true; Window.Hide(); if (!star.Shown && !Settings.Yes("tray.told", false)) { Settings.Set("tray.told", true); tray.Tell("Still running", "Starlit Observatory is here in the tray. Right-click the icon for more, or to exit.", null); } } else Quit(); }; application.SessionEnding += delegate { KeepPlace(); leaving = true; SaveLog(); };
             gazer = new Stargazer(star, Window.Resources, delegate { return painted ?? Themes.Resolve(choice, Themes.WindowsUsesDark()); }, delegate { return choice == ThemeChoice.Glass; }, Open, delegate { Get<RadioButton>("GoWrites").IsChecked = true; Open(); }, delegate { Star(false); if (!Window.IsVisible && !stay) Quit(); }, Quit); tray = new Tray(); gazer.Front = tray.Front; tray.Clicked += Open; tray.Menu += TrayMenu; gazer.Changed += StarPage; StarSetUp(); AlertsSetUp(); AboutSetUp(); TablesSetUp();
@@ -189,6 +190,7 @@ namespace Observatory
         // Glass is the exception: its blur is work for the graphics card.
         bool useCard = Settings.Yes("draw.card", false); void Drawing() { RenderMode m = useCard || choice == ThemeChoice.Glass ? RenderMode.Default : RenderMode.SoftwareOnly; if (RenderOptions.ProcessRenderMode != m) RenderOptions.ProcessRenderMode = m; foreach (PresentationSource s in PresentationSource.CurrentSources) { HwndSource h = s as HwndSource; if (h != null && h.CompositionTarget != null && h.CompositionTarget.RenderMode != m) h.CompositionTarget.RenderMode = m; } }
         void Rest(bool resting) { if (choice != ThemeChoice.Glass) { if (Window.Resources.Contains("Bg") && glassInk) { glassInk = false; Window.Resources.Remove("Bg"); } return; } glassInk = true; Window.Resources["Bg"] = Themes.MakeBrush(glassOn && !resting ? Themes.Glass.Colors[0, 1] : Themes.GlassAtRest); }
+        public static void Afresh(DependencyObject o) { UIElement e = o as UIElement; if (e != null) { e.InvalidateMeasure(); e.InvalidateArrange(); e.InvalidateVisual(); } for (int i = 0, n = VisualTreeHelper.GetChildrenCount(o); i < n; i++) Afresh(VisualTreeHelper.GetChild(o, i)); }
         static bool Effects() { try { return Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1) ?? 1) != 0; } catch { return true; } }
         void Page(int n) { Get<StackPanel>("PageOverview").Visibility = Show(n == 0); Get<StackPanel>("PageWrites").Visibility = Show(n == 1); Get<StackPanel>("PageStar").Visibility = Show(n == 2); Get<StackPanel>("PageCard").Visibility = Show(n == 3); Get<StackPanel>("PageDrives").Visibility = Show(n == 4); Get<StackPanel>("PageAbout").Visibility = Show(n == 5); CardFeed(); Get<ScrollViewer>("Scroller").ScrollToTop(); }
 

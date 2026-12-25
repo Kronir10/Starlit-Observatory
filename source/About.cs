@@ -54,7 +54,7 @@ namespace Observatory
         static void Go(string to) { try { Process.Start(new ProcessStartInfo(to) { UseShellExecute = true }).Dispose(); } catch (NullReferenceException) { } catch (Exception e) { App.Log("opening " + to + ": " + e.Message); } }
         void AboutSetUp()
         {
-            Text("AboutVersion").Text = "Version " + Release.Mine; Action<string, string> link = delegate(string n, string to) { Get<Button>(n).Click += delegate { Go(to); }; }; link("LinkHome", "https://theultraplace.com/"); link("LinkDiscord", "https://discord.gg/UltraPlace"); link("LinkCode", Release.Page); link("UpdateGet", Release.Page + "/releases/latest");
+            Text("AboutVersion").Text = "Version " + Release.Mine; Action<string, string> link = delegate(string n, string to) { Get<Button>(n).Click += delegate { Go(to); }; }; link("LinkHome", "https://theultraplace.com/"); link("LinkDiscord", "https://discord.gg/UltraPlace"); link("LinkGive", "https://ko-fi.com/kronir"); link("LinkCode", Release.Page); link("UpdateGet", Release.Page + "/releases/latest");
             Get<Button>("OpenLog").Click += delegate { string f = Path.Combine(App.DataFolder(), "log.txt"); if (!File.Exists(f)) App.Log("the log was opened"); try { using (Process.Start("explorer.exe", "/select,\"" + f + "\"")) { } } catch (Exception e) { App.Log("opening the log: " + e.Message); } };
             CheckBox c = Get<CheckBox>("UpdateDaily"); c.IsChecked = wantNewest; RoutedEventHandler h = delegate { wantNewest = c.IsChecked == true; Settings.Set("update.check", wantNewest); }; c.Checked += h; c.Unchecked += h; Get<Button>("UpdateNow").Click += delegate { AskNewest(true); }; Get<Button>("Export").Click += delegate { Export(); }; AboutPage();
         }

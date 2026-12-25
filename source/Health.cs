@@ -30,7 +30,7 @@ namespace Observatory
         {
             if (b == null || b.Length < 512 || b.All(x => x == 0)) return false; int kelvin = BitConverter.ToUInt16(b, 1); if (kelvin > 200 && kelvin < 420) d.Heat = kelvin - 273;
             d.Spare = b[3]; d.Wear = b[5]; d.Written = Big(b, 48) * 512000; d.Hours = Big(b, 128); d.Answered = true; int w = b[0];
-            d.Trouble = (w & 8) != 0 ? "The drive has made itself read-only" : (w & 4) != 0 ? "The drive reports that it has become unreliable" : (w & 1) != 0 ? "The drive is running out of spare space" : (w & 16) != 0 ? "The drive's backup power for unsaved data has failed" : (w & 2) != 0 ? "The drive is too hot or too cold" : ""; return true;
+            d.Trouble = (w & 8) != 0 ? "The drive has made itself read-only" : (w & 4) != 0 ? "The drive reports that it has become unreliable" : (w & 1) != 0 ? "The drive has almost used up its reserve" : (w & 16) != 0 ? "The drive's backup power for unsaved data has failed" : (w & 2) != 0 ? "The drive is too hot or too cold" : ""; return true;
         }
         // SATA drives keep a list of numbered figures. Which number means what differs by maker, so only the known ones are shown.
         class Figure { public int Value, Limit; public bool Vital; public ulong Raw; }
