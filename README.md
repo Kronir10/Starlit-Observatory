@@ -1,0 +1,108 @@
+# Starlit Observatory
+
+Shows what your Windows PC is doing, and which apps are writing to your drives.
+
+It started with a driver bug that quietly wrote hundreds of gigabytes to an SSD. Windows doesn't make that easy to see. This app does.
+
+## What it does
+
+- **Overview:** processor, memory, graphics load, graphics memory, drives and network, with a graph of the last hour.
+- **Write Trails:** which apps write to each drive, how much of it really reaches the drive, and which files. It also reads the daily history Windows already keeps, about two months of it, so there is something to see right away. Days when an app wrote far more than usual are highlighted, and you can get a message when it happens. Click a column to sort by it, type to find an app or file, or export everything for a spreadsheet.
+- **VRAM:** what each app really keeps on the graphics card, now and over time, with a message when an app in the background keeps taking more.
+- **Drives:** wear, total written, temperature and hours, from the drive's own health record.
+- **Stargazer:** a desktop widget with any of the above, plus a clock and the weather. Choose and order its sections, set its opacity, and drag it to an edge of the screen to snap it there. It can also stay hidden until the mouse is over its place.
+- Themes: System, Light, Dark, Nebula, Glass (your wallpaper, blurred) and Void (black and gray, for OLED screens).
+
+It only looks. It never closes, blocks, cleans or changes anything.
+
+## Requirements
+
+- Windows 11 or 10, 64-bit. So far it has been run on Windows 11 only; reports from Windows 10 are welcome.
+- Nothing to install. It uses the .NET Framework 4, which is part of Windows.
+- Write Trails, and the health records of SATA drives, need an administrator account, because Windows only shares that information with administrators. Everything else works without.
+
+## Install and start
+
+1. Download the zip from the [Releases page](https://github.com/Kronir10/Starlit-Observatory/releases).
+2. Right-click the zip, choose **Properties**, tick **Unblock** if the box is there, and click OK.
+3. Extract the folder anywhere you can write to, such as Documents.
+4. Double-click **Starlit Observatory.exe**.
+
+The program is not code-signed, so Windows may show a "Windows protected your PC" box the first time. Choose **More info**, then **Run anyway**. If you'd rather not run a downloaded program, build it yourself (below).
+
+Closing the window keeps the app in the tray, beside the clock. Right-click its icon to show Stargazer, start or stop tracking, start it with Windows, or exit.
+
+## Tracking
+
+**Start tracking** asks for permission each time and runs until you stop it or exit the app.
+
+**Count in the background** asks once. It puts a small tracker in `C:\Program Files\Starlit Observatory` and adds a Windows task that starts it when you sign in. The tracker counts, saves a small file every three minutes, and lets the app read its totals. It accepts no commands. **Turn off background** removes the tracker and the task, and keeps your counts.
+
+### About the numbers
+
+- "Reached drive" is what Windows really sent to the drive. "App asked for" is what the app wrote. They differ: Windows holds writes back for a while, and a file that is deleted quickly may never reach the drive.
+- Past days come from Windows' own records, which count what apps asked for. Windows sometimes credits part of a big copy to whatever else was running. When several apps jump on the same day, none of them is blamed.
+- On a very busy PC Windows can drop some of its events. The app then says how many it missed.
+
+## Drive health
+
+NVMe drives report wear and totals in a standard way. SATA drives don't, and makers number their figures differently, so the app only shows those it knows (Samsung, Crucial, Micron, Intel, Kingston, WD and SanDisk). Totals are in decimal TB (1,000 GB), as drive makers rate them; tools that count 1,024 GB show about 9% less. USB drives, and drives behind some RAID drivers, don't pass their record on. The app asks questions only: it runs no tests and never writes to a drive.
+
+It is a hint, not a guarantee. Drives can fail without a warning, so keep backups.
+
+## What it uses itself
+
+The app draws itself with the processor, so it needs next to no graphics memory of its own. If you want slightly smoother scrolling, the VRAM page has an option to use the graphics card. The Glass theme always uses it. The bottom of the window shows what the app is using.
+
+## Privacy
+
+Everything the app counts stays on your PC. It goes online for two things:
+
+- **The update check:** once a day it asks GitHub for the newest version number. You can switch this off on the About page. Nothing is downloaded or installed by itself.
+- **The weather,** only if you switch it on in Stargazer: the place you chose is sent to [Open-Meteo](https://open-meteo.com/), whose free service is for non-commercial use.
+
+As with any website, both can see your IP address.
+
+## Remove it
+
+1. If background counting is on, turn it off on the Write Trails page.
+2. If the app starts with Windows, untick that on the Overview page.
+3. Exit the app from its tray icon and delete its folder.
+4. Settings, counts and the log are in `%LOCALAPPDATA%\StarlitObservatory`. Delete that folder too if you want nothing left behind.
+
+## Troubleshooting
+
+- **Tracking won't start:** the page says why. "Too many tracing tools are running at once" means Windows' limit is reached; close other monitoring tools and try again.
+- **No history:** Windows sometimes has its history file locked. The app tries three ways to read it, and again after ten minutes.
+- **Reporting a problem:** on the About page, **Show the log file** opens the folder with `log.txt`. It holds times and error messages. A message can include a folder path with your Windows user name in it, so have a look before you share it. If you use background counting, there may be another in `C:\Program Files\Starlit Observatory`.
+
+## Build it yourself
+
+Double-click **Build and start.cmd**. It uses the C# compiler that is part of Windows, downloads nothing, and puts `Starlit Observatory.exe` next to itself.
+
+| File in `source` | Purpose |
+|---|---|
+| `App.cs` | The window, the Overview, Write Trails and VRAM pages, settings of Stargazer |
+| `Alerts.cs`, `Drives.cs`, `About.cs`, `Tables.cs` | Warnings and messages; the Drives page; About, updates and export; sorting and finding |
+| `Stargazer.cs`, `Spot.cs`, `Wallpaper.cs` | The widget, where it belongs on the screen, and the wallpaper behind it |
+| `Trace.cs`, `Tally.cs` | Listening to Windows' file and disk events, and turning them into totals |
+| `History.cs`, `Reach.cs` | Reading Windows' own usage history |
+| `Helper.cs`, `Background.cs` | The parts that run with admin rights |
+| `Health.cs` | Reading the drives' health records |
+| `Meters.cs`, `Busy.cs`, `Card.cs` | Live readings, top processes, graphics memory over time |
+| `Store.cs`, `Settings.cs` | Daily totals, unusual days, and the app's settings |
+| `Tray.cs`, `Charts.cs`, `Themes.cs`, `Weather.cs`, `Window.xaml` | The tray icon, charts, colors, weather and layout |
+
+The code keeps to C# 5, because that is what the compiler included with Windows accepts.
+
+## Links and credits
+
+- Made by [Kronir](https://github.com/Kronir10).
+- Homepage: [The Ultra+ Wiki](https://theultraplace.com/)
+- Discord: [The Ultra Place](https://discord.gg/UltraPlace)
+- Weather data by [Open-Meteo.com](https://open-meteo.com/).
+- Nebula, Glass and Void use the Lato font if it is installed.
+
+## License
+
+MIT. See `LICENSE.txt`.
