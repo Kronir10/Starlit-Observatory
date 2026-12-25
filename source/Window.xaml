@@ -311,6 +311,11 @@
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border x:Name="Face" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Grip}" BorderThickness="1" CornerRadius="5" Padding="8,0,8,0"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></Border>
                 <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Focus}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
         </Style>
+        <Style x:Key="Secret" TargetType="PasswordBox">
+            <Setter Property="OverridesDefaultStyle" Value="True"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="CaretBrush" Value="{DynamicResource Text}"/><Setter Property="SelectionBrush" Value="{DynamicResource Accent}"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Height" Value="32"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="PasswordBox"><Border x:Name="Face" Background="{DynamicResource Button}" BorderBrush="{DynamicResource Grip}" BorderThickness="1" CornerRadius="5" Padding="8,0,8,0"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></Border>
+                <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Focus}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+        </Style>
         <Style x:Key="Head" TargetType="Button">
             <Setter Property="OverridesDefaultStyle" Value="True"/><Setter Property="Foreground" Value="{DynamicResource TextDim}"/><Setter Property="FontSize" Value="13"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="-6,0,-6,0"/><Setter Property="ToolTip" Value="Click to sort, click again to turn it around"/>
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Face" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="5,3,5,3"><ContentPresenter/></Border>
@@ -506,7 +511,7 @@
                 </StackPanel></Border>
                 <Border Style="{StaticResource Card}" Margin="0,10,0,0" Width="720"><DockPanel>
                     <Button x:Name="OpenLog" DockPanel.Dock="Right" Content="Show the log file" Style="{StaticResource Btn}" VerticalAlignment="Center" Margin="14,0,0,0"/>
-                    <StackPanel><TextBlock Text="Your data" Style="{StaticResource Title}"/><TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="Everything the app counts stays on this PC. It goes online for two things only: the update check, and the weather if you switch that on in Stargazer."/><TextBlock Style="{StaticResource Dim}" Margin="0,6,0,0" Text="Weather data by Open-Meteo.com"/></StackPanel>
+                    <StackPanel><TextBlock Text="Your data" Style="{StaticResource Title}"/><TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="Everything the app counts stays on this PC. It goes online for three things only: the update check, the weather if you switch that on in Stargazer, and to see whether the servers you add there answer."/><TextBlock Style="{StaticResource Dim}" Margin="0,6,0,0" Text="Weather data by Open-Meteo.com"/></StackPanel>
                 </DockPanel></Border>
             </StackPanel>
 
@@ -529,9 +534,15 @@
                 </StackPanel></Border>
                 <Border x:Name="PlaceCard" Style="{StaticResource Card}" Margin="0,10,0,0" Width="720"><StackPanel>
                     <TextBlock Text="Weather" Style="{StaticResource Title}"/><TextBlock x:Name="PlaceNow" Margin="0,6,0,8" TextWrapping="Wrap"/>
-                    <DockPanel><Button x:Name="PlaceFind" DockPanel.Dock="Right" Content="Find" Style="{StaticResource Btn}" Margin="8,0,0,0"/><TextBox x:Name="PlaceText" Style="{StaticResource Write}" AutomationProperties.Name="Town or city"/></DockPanel>
+                    <DockPanel KeyboardNavigation.TabNavigation="Local"><Button x:Name="PlaceFind" TabIndex="2" DockPanel.Dock="Right" Content="Find" Style="{StaticResource Btn}" Margin="8,0,0,0"/><TextBox x:Name="PlaceText" TabIndex="1" Style="{StaticResource Write}" AutomationProperties.Name="Town or city"/></DockPanel>
                     <StackPanel x:Name="PlaceList" Margin="0,8,0,0"/>
                     <TextBlock Style="{StaticResource Dim}" Margin="0,8,0,0" Text="Weather data by Open-Meteo.com. Only the place is sent to them."/>
+                </StackPanel></Border>
+                <Border x:Name="ServerCard" Style="{StaticResource Card}" Margin="0,10,0,0" Width="720"><StackPanel>
+                    <TextBlock Text="Servers" Style="{StaticResource Title}" Margin="0,0,0,8"/>
+                    <StackPanel x:Name="ServerRows"/>
+                    <Button x:Name="ServerAdd" Content="Add a server" Style="{StaticResource Btn}" HorizontalAlignment="Left"/>
+                    <StackPanel x:Name="ServerForm" Visibility="Collapsed"/>
                 </StackPanel></Border>
             </StackPanel>
         </Grid></ScrollViewer>

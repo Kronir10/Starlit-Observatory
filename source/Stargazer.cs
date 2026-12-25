@@ -74,7 +74,7 @@ namespace Observatory
         const double Wide = 280, Spill = 100;
         readonly StarOptions options; readonly ResourceDictionary look; readonly Func<Palette> palette; readonly Func<bool> glass; readonly Action open, writes, close, exit;
         Window window; IntPtr handle; Border picture, layer, tint; StackPanel body; BlurEffect blur; Wallpaper paper; string paperMark = ""; int shrink = 1; DateTime paperRead, paperChecked; bool windowsBlur, closing, placing; int taskbarMade; IntPtr hook, hookToo; Desk.WinEvent heard; readonly DispatcherTimer watch = new DispatcherTimer(DispatcherPriority.Send); int looks;
-        readonly Dictionary<string, FrameworkElement> parts = new Dictionary<string, FrameworkElement>(); readonly DispatcherTimer clock = new DispatcherTimer(DispatcherPriority.Background); TextBlock time, date, sky, degrees, feels, wind, down, up, read, write, total, first, firstSize; readonly TextBlock[] sysText = new TextBlock[4]; readonly Rectangle[] sysBar = new Rectangle[4]; StackPanel driveRows, topRows; Button go; FrameworkElement drivePart, topPart; Reading last; Dictionary<string, double> free = new Dictionary<string, double>(), size = new Dictionary<string, double>(); Dictionary<string, string> labels = new Dictionary<string, string>(); DateTime drivesRead;
+        readonly Dictionary<string, FrameworkElement> parts = new Dictionary<string, FrameworkElement>(); readonly DispatcherTimer clock = new DispatcherTimer(DispatcherPriority.Background); TextBlock time, date, sky, degrees, feels, wind, down, up, read, write, total, first, firstSize, clockSpeed, memory; readonly TextBlock[] sysText = new TextBlock[4]; readonly Rectangle[] sysBar = new Rectangle[4]; StackPanel driveRows, topRows, serverRows; Button go; FrameworkElement drivePart, topPart; Reading last; Dictionary<string, double> free = new Dictionary<string, double>(), size = new Dictionary<string, double>(); Dictionary<string, string> labels = new Dictionary<string, string>(); DateTime drivesRead;
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int RegisterWindowMessage(string s);
 
         public Stargazer(StarOptions o, ResourceDictionary shared, Func<Palette> colors, Func<bool> isGlass, Action openHub, Action openWrites, Action closeStar, Action quit)
@@ -149,7 +149,7 @@ namespace Observatory
             add("Take Stargazer off the desktop", close); add("Exit", exit); return m;
         }
         // ---- folding: a click on a heading leaves only the heading, with the one figure that matters most
-        class Head { public StackPanel Inside; public TextBlock Note; public System.Windows.Shapes.Path Arrow; public FrameworkElement Bar; } readonly Dictionary<string, Head> heads = new Dictionary<string, Head>(); string pressed;
+        class Head { public StackPanel Inside; public TextBlock Note; public System.Windows.Shapes.Path Arrow; public FrameworkElement Bar, Whole; } readonly Dictionary<string, Head> heads = new Dictionary<string, Head>(); string pressed;
         bool AnyOpen() { return options.On.Any(k => StarOptions.CanFold(k) && options.Open(k)); }
         void Fold(string key) { if (!options.Folded.Remove(key)) options.Folded.Add(key); Folded(); }
         void Folded() { options.Save(); Heads(); if (Changed != null) Changed(); }
@@ -158,11 +158,11 @@ namespace Observatory
             foreach (KeyValuePair<string, Head> x in heads)
             {
                 Head h = x.Value; bool f = options.Folded.Contains(x.Key); Visibility v = f ? Visibility.Collapsed : Visibility.Visible; if (h.Inside.Visibility != v) h.Inside.Visibility = v; h.Arrow.Visibility = f || h.Bar.IsMouseOver ? Visibility.Visible : Visibility.Hidden; h.Arrow.RenderTransform = f ? Side : Transform.Identity;
-                Say2(h.Note, f ? Short(x.Key) : x.Key == "drives" ? drivePart.IsMouseOver ? "read / write" : "free space" : "");
+                Say2(h.Note, f ? Short(x.Key) : x.Key == "drives" ? drivePart.IsMouseOver ? "read / write" : "free space" : x.Key == "servers" && servers.Count > 0 && h.Whole.IsMouseOver ? "response time" : "");
             }
         }
         static readonly Transform Side = new RotateTransform(-90, 4, 2.5);
-        string Short(string key) { return key == "weather" ? degrees.Text : key == "system" ? "Processor " + sysText[0].Text : key == "network" ? "\u2193 " + down.Text + "   \u2191 " + up.Text : key == "drives" ? last == null ? "" : Rate(last.DiskRead + last.DiskWrite) : key == "writes" ? total.Text : ""; }
+        string Short(string key) { return key == "weather" ? degrees.Text : key == "system" ? "Processor " + sysText[0].Text : key == "network" ? "\u2193 " + down.Text + "   \u2191 " + up.Text : key == "drives" ? last == null ? "" : Rate(last.DiskRead + last.DiskWrite) : key == "writes" ? total.Text : key == "servers" ? ServersShort() : ""; }
         public event Action Changed; public Action Front;        // Front: takes the focus just before the menu opens. Stargazer itself never has it, and without it the menu would stay open when you click elsewhere
 
         // ---- hidden until the mouse is over it. The window stays where it is, empty but not quite: one part in 255 of black, which nobody can see, still tells Windows that the mouse is on it.
@@ -223,7 +223,7 @@ namespace Observatory
             StackPanel p = new StackPanel { Background = Brushes.Transparent }, inside = new StackPanel(), left = new StackPanel { Orientation = Orientation.Horizontal }; TextBlock note = Text("", 12.5, "TextDim"); note.Margin = new Thickness(10, 0, 0, 0);
             System.Windows.Shapes.Path arrow = new System.Windows.Shapes.Path { Data = Geometry.Parse("M0,0 L4,4 L8,0"), StrokeThickness = 1.5, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Margin = new Thickness(7, 1, 0, 0), Width = 9, Height = 6, VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Hidden }; arrow.SetResourceReference(Shape.StrokeProperty, "Heading"); left.Children.Add(Text(title, 12.5, "Heading")); left.Children.Add(arrow);
             DockPanel top = new DockPanel(); DockPanel.SetDock(note, Dock.Right); top.Children.Add(note); top.Children.Add(left); Rectangle l = new Rectangle { Height = 1, Margin = new Thickness(0, 4, 0, 3) }; l.SetResourceReference(Shape.FillProperty, "HeadingLine"); StackPanel bar = new StackPanel { Background = Brushes.Transparent, Cursor = Cursors.Hand }; bar.Children.Add(top); bar.Children.Add(l);
-            bar.MouseLeftButtonDown += delegate { pressed = key; Desk.GetCursorPos(out grab); }; bar.MouseEnter += delegate { Heads(); }; bar.MouseLeave += delegate { Heads(); }; p.Children.Add(bar); p.Children.Add(inside); parts[key] = p; heads[key] = new Head { Inside = inside, Note = note, Arrow = arrow, Bar = bar }; return inside;
+            bar.MouseLeftButtonDown += delegate { pressed = key; Desk.GetCursorPos(out grab); }; bar.MouseEnter += delegate { Heads(); }; bar.MouseLeave += delegate { Heads(); }; p.Children.Add(bar); p.Children.Add(inside); parts[key] = p; heads[key] = new Head { Inside = inside, Note = note, Arrow = arrow, Bar = bar, Whole = p }; return inside;
         }
         static FrameworkElement Bar(out Rectangle fill) { Grid g = new Grid { Height = 3, Margin = new Thickness(0, 4, 0, 1) }; Rectangle back = new Rectangle(); back.SetResourceReference(Shape.FillProperty, "Edge"); fill = new Rectangle { HorizontalAlignment = HorizontalAlignment.Left, Width = 0 }; fill.SetResourceReference(Shape.FillProperty, "BarFill"); g.Children.Add(back); g.Children.Add(fill); return g; }
         static void Fill(Rectangle bar, double share) { bar.Width = double.IsNaN(share) ? 0 : Math.Round(Math.Max(0, Math.Min(1, share)) * (Wide - 36)); }
@@ -233,8 +233,9 @@ namespace Observatory
         {
             parts.Clear(); heads.Clear(); pressed = null; lines.Clear(); StackPanel p = new StackPanel(); time = Text("", 36, "Text"); time.Margin = new Thickness(0, -4, 0, 0); date = Text("", 14.5, "Heading"); p.Children.Add(time); p.Children.Add(date); parts["clock"] = p;
             p = Section("weather", "WEATHER"); sky = Text("", 14, "Text"); degrees = Text("", 14, "Text"); feels = Text("", 14, "TextDim"); wind = Text("", 14, "TextDim"); p.Children.Add(Row(sky, degrees, 2)); p.Children.Add(Row(feels, wind, 3));
-            p = Section("system", "SYSTEM"); string[] n = { "Processor", "Memory", "Graphics load", "Graphics memory" }; for (int i = 0; i < 4; i++) { sysText[i] = Text("–", 14, "Text"); p.Children.Add(Row(Text(n[i], 14, "Text"), sysText[i], i == 0 ? 2 : 5)); p.Children.Add(Bar(out sysBar[i])); }
+            p = Section("system", "SYSTEM"); string[] n = { "Processor", "Memory", "Graphics load", "Graphics memory" }; for (int i = 0; i < 4; i++) { sysText[i] = Text("–", 14, "Text"); p.Children.Add(Row(Text(n[i], 14, "Text"), sysText[i], i == 0 ? 2 : 5)); p.Children.Add(Bar(out sysBar[i])); if (i < 2) { TextBlock more = Text("", 13, "TextDim"); more.VerticalAlignment = VerticalAlignment.Bottom; more.Margin = new Thickness(10, 0, 0, 0); DockPanel d = (DockPanel)sysText[i].Parent; d.Children.Remove(sysText[i]); sysText[i].Margin = new Thickness(10, 0, 0, 0); sysText[i].HorizontalAlignment = HorizontalAlignment.Right; Grid held = new Grid { MinWidth = 48 }; held.Children.Add(sysText[i]); DockPanel.SetDock(held, Dock.Right); d.Children.Insert(0, held); DockPanel.SetDock(more, Dock.Right); d.Children.Insert(1, more); if (i == 0) clockSpeed = more; else memory = more; } }
             p = Section("network", "NETWORK"); down = Text("–", 14, "Text"); up = Text("–", 14, "Text"); p.Children.Add(Row(Text("Download", 14, "NetDown"), down, 2)); p.Children.Add(Row(Text("Upload", 14, "NetUp"), up, 3)); if (net.Parent != null) ((Panel)net.Parent).Children.Remove(net); p.Children.Add(net);
+            p = Section("servers", "SERVERS"); serverRows = p; serverMark = null; parts["servers"].MouseEnter += delegate { ServerRows(); }; parts["servers"].MouseLeave += delegate { ServerRows(); };
             p = Section("drives", "DRIVES"); driveRows = new StackPanel(); p.Children.Add(driveRows); read = Text("–", 14, "TextDim"); write = Text("–", 14, "TextDim"); p.Children.Add(Row(Text("Read", 14, "TextDim"), read, 5)); p.Children.Add(Row(Text("Write", 14, "TextDim"), write, 3)); drivePart = parts["drives"]; drivePart.MouseEnter += delegate { DriveRows(); }; drivePart.MouseLeave += delegate { DriveRows(); };
             p = Section("top", "TOP PROCESSES"); topRows = new StackPanel(); p.Children.Add(topRows); topPart = parts["top"]; topPart.MouseEnter += delegate { TopRows(); }; topPart.MouseLeave += delegate { TopRows(); };
             p = Section("writes", "WRITE TRAILS"); total = Text("", 14, "Text"); first = Text("", 14, "TextDim"); firstSize = Text("", 14, "TextDim"); p.Children.Add(Row(Text("Counted today", 14, "Text"), total, 2)); p.Children.Add(Row(first, firstSize, 3)); go = new Button { Height = 28, FontSize = 13, Margin = new Thickness(0, 8, 0, 0), Focusable = false }; go.SetResourceReference(FrameworkElement.StyleProperty, "Btn"); go.Click += delegate { writes(); }; p.Children.Add(go); Heads();
@@ -260,7 +261,7 @@ namespace Observatory
         readonly TwoLines net = new TwoLines { Height = 34, Margin = new Thickness(0, 7, 0, 0) }; Reading drawn;
         public void Take(Reading r)
         {
-            if (r != drawn) { drawn = r; net.Add(r.Down, r.Up); } if (window == null) return; last = r; if (asleep) return; Settle(); double m = r.MemoryUsed / r.MemoryTotal; Say2(sysText[0], Percent(r.Cpu)); Say2(sysText[1], Percent(m * 100)); Say2(sysText[2], Percent(r.Gpu)); Say2(sysText[3], Gb(r.Vram)); Fill(sysBar[0], r.Cpu / 100); Fill(sysBar[1], m); Fill(sysBar[2], r.Gpu / 100); Fill(sysBar[3], r.Vram / r.VramTotal);
+            if (r != drawn) { drawn = r; net.Add(r.Down, r.Up); } if (window == null) return; last = r; if (asleep) return; Settle(); double m = r.MemoryUsed / r.MemoryTotal; Say2(sysText[0], Percent(r.Cpu)); Say2(sysText[1], Percent(m * 100)); Say2(clockSpeed, double.IsNaN(r.CpuGHz) ? "" : r.CpuGHz.ToString("0.00") + " GHz"); Say2(memory, double.IsNaN(m) ? "" : (r.MemoryUsed / 1073741824).ToString("0.0") + " / " + Math.Round(r.MemoryTotal / 1073741824).ToString("0") + " GB"); Say2(sysText[2], Percent(r.Gpu)); Say2(sysText[3], Gb(r.Vram)); Fill(sysBar[0], r.Cpu / 100); Fill(sysBar[1], m); Fill(sysBar[2], r.Gpu / 100); Fill(sysBar[3], r.Vram / r.VramTotal);
             Say2(down, Rate(r.Down)); Say2(up, Rate(r.Up)); Say2(read, Rate(r.DiskRead)); Say2(write, Rate(r.DiskWrite)); if (options.Open("drives")) { FreeSpace(); DriveRows(); } if (options.Open("top")) TopRows(); Heads();
         }
         bool looking;
@@ -293,6 +294,24 @@ namespace Observatory
             if (window == null || last == null) return; int n = topPart.IsMouseOver ? 3 : 1; List<string[]> o = new List<string[]>();
             Action<string, List<Use>, Func<double, string>> add = delegate(string kind, List<Use> u, Func<double, string> say) { if (u == null) return; bool one = false; foreach (Use x in u.Take(n)) { o.Add(new string[] { x.App, say(x.Amount), one ? "" : kind }); one = true; } };
             add("CPU", last.TopCpu, v => v < 10 ? v.ToString("0.0") + "%" : v.ToString("0") + "%"); add("RAM", last.TopMemory, Gb); add("GPU", last.TopGraphics, Gb); Rows(topRows, o, false);
+        }
+        // ---- the servers: a line for each, and its buttons below it
+        List<Server> servers = new List<Server>(); Action<Server, Launch> openFor; string serverMark; readonly List<TextBlock> serverText = new List<TextBlock>();
+        public void Servers(List<Server> all, Action<Server, Launch> go) { servers = all; openFor = go; ServerRows(); }
+        string ServersShort() { if (servers.Count == 0) return ""; List<Server> down = servers.Where(s => s.Down).ToList(); return down.Count > 1 ? down.Count + " down" : down.Count == 1 ? down[0].Name + " down" : servers.All(s => s.Known) ? servers.Count == 1 ? "Up" : "All up" : "…"; }
+        void ServerRows()
+        {
+            if (window == null) return; string mark = Observatory.Servers.Write(servers); bool over = parts["servers"].IsMouseOver;
+            if (mark != serverMark)        // built again only when something about them was changed
+            {
+                serverMark = mark; serverText.Clear(); serverRows.Children.Clear(); if (servers.Count == 0) { TextBlock t = Text("Add one in the app", 14, "Text"); t.Margin = new Thickness(0, 2, 0, 0); serverRows.Children.Add(t); }
+                foreach (Server one in servers)
+                {
+                    Server s = one; TextBlock state = Text("", 14, "TextDim"); serverText.Add(state); serverRows.Children.Add(Row(Text(s.Name, 14, "Text"), state, serverText.Count == 1 ? 2 : 8)); if (s.Launches.Count == 0) continue; int wide = s.Launches.Count == 4 ? 2 : Math.Min(3, s.Launches.Count);
+                    System.Windows.Controls.Primitives.UniformGrid g = new System.Windows.Controls.Primitives.UniformGrid { Columns = wide, Margin = new Thickness(-3, 4, -3, 0) }; foreach (Launch x in s.Launches) { Launch l = x; Button b = new Button { Content = new TextBlock { Text = l.Name, TextTrimming = TextTrimming.CharacterEllipsis }, Height = 28, FontSize = 13, Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(3, 0, 3, 4), Focusable = false, ToolTip = l.Name.Length > 14 ? l.Name : null }; b.SetResourceReference(FrameworkElement.StyleProperty, "Btn"); b.Click += delegate { openFor(s, l); }; g.Children.Add(b); } serverRows.Children.Add(g);
+                }
+            }
+            for (int i = 0; i < serverText.Count; i++) { Server s = servers[i]; double ms = s.Known && !s.Down ? s.Doors.Max(d => d.Took) : double.NaN; Say2(serverText[i], over && !double.IsNaN(ms) ? ms < 1 ? "under 1 ms" : ms.ToString("0") + " ms" : s.State); serverText[i].SetResourceReference(TextBlock.ForegroundProperty, s.Down ? "Bad" : s.Known ? "NetDown" : "TextDim"); } Heads();
         }
         public void Sky(Sky s, bool havePlace, bool failed) { if (window == null) return; Say2(sky, s == null ? failed ? "The weather can't be reached" : havePlace ? "Asking for the weather…" : "Choose a place in the app" : s.Words); Say2(degrees, s == null ? "" : s.Degrees(s.Now)); Say2(feels, s == null || double.IsNaN(s.Feels) ? "" : "Feels like " + s.Degrees(s.Feels)); Say2(wind, s == null || double.IsNaN(s.Wind) ? "" : s.Breeze); feels.Visibility = wind.Visibility = s == null ? Visibility.Collapsed : Visibility.Visible; Heads(); }
         public void Writes(bool tracking, List<Total> today)

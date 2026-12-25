@@ -31,14 +31,14 @@ namespace Observatory
     // What Stargazer shows, in which order and how.
     public class StarOptions
     {
-        public static readonly string[] Keys = { "clock", "weather", "system", "network", "drives", "top", "writes" };
-        public static string NameOf(string key) { return key == "clock" ? "Clock and date" : key == "weather" ? "Weather" : key == "system" ? "Processor, memory and graphics" : key == "network" ? "Network" : key == "drives" ? "Drives" : key == "top" ? "Top processes" : "Write Trails"; }
+        public static readonly string[] Keys = { "clock", "weather", "system", "network", "servers", "drives", "top", "writes" };
+        public static string NameOf(string key) { return key == "clock" ? "Clock and date" : key == "weather" ? "Weather" : key == "system" ? "Processor, memory and graphics" : key == "network" ? "Network" : key == "servers" ? "Servers" : key == "drives" ? "Drives" : key == "top" ? "Top processes" : "Write Trails"; }
         public bool Shown, Locked, Moving, Hover; public int Solid, Frost; public List<string> Order; public HashSet<string> On, Folded;
         public StarOptions()
         {
             Shown = Settings.Yes("stargazer", false); Locked = Settings.Yes("stargazer.locked", false); Moving = Settings.Yes("stargazer.animated-wallpaper", false); Hover = Settings.Yes("stargazer.hover", false); Solid = Settings.Number("stargazer.opacity", 100, 0, 100); Frost = Settings.Number("stargazer.glass", 55, 0, 100);
             Order = Settings.Get("stargazer.order", "").Split(',').Where(k => Keys.Contains(k)).Distinct().ToList(); foreach (string k in Keys) if (!Order.Contains(k)) Order.Add(k);          // sections added in a later version go last
-            On = new HashSet<string>(Keys.Where(k => Settings.Yes("stargazer.show." + k, k != "weather"))); Folded = new HashSet<string>(Settings.Get("stargazer.folded", "").Split(',').Where(CanFold));
+            On = new HashSet<string>(Keys.Where(k => Settings.Yes("stargazer.show." + k, k != "weather" && k != "servers"))); Folded = new HashSet<string>(Settings.Get("stargazer.folded", "").Split(',').Where(CanFold));
         }
         public void Save()
         {

@@ -12,10 +12,10 @@ It started with a driver bug that quietly wrote hundreds of gigabytes to an SSD.
 - **Write Trails:** which apps write to each drive, how much of it really reaches the drive, and which files. It also reads the daily history Windows already keeps, about two months of it, so there is something to see right away. Days when an app wrote far more than usual are highlighted, and you can get a message when it happens. Click a column to sort by it, type to find an app or file, or export everything for a spreadsheet.
 - **VRAM:** what each app really keeps on the graphics card, now and over time, with a message when an app in the background keeps taking more.
 - **Drives:** wear, total written, temperature and hours, from the drive's own health record.
-- **Stargazer:** a desktop widget with any of the above, plus a clock and the weather. Choose and order its sections, click a heading to fold one down to a single line, set its opacity, and drag it to an edge of the screen to snap it there. It can also stay hidden until the mouse is over its place.
+- **Stargazer:** a desktop widget with any of the above, plus a clock, the weather and your own servers. Choose and order its sections, click a heading to fold one down to a single line, set its opacity, and drag it to an edge of the screen to snap it there. It can also stay hidden until the mouse is over its place.
 - Themes: System, Light, Dark, Nebula, Glass (your wallpaper, blurred) and Void (black and gray, for OLED screens).
 
-It only looks. It never closes, blocks, cleans or changes anything.
+It only looks. It never closes, blocks, cleans or changes anything, and the only programs it starts are the ones you put on a Stargazer button.
 
 ## Screenshots
 
@@ -91,6 +91,17 @@ Closing the window keeps the app in the tray, beside the clock. Right-click its 
 - Past days come from Windows' own records, which count what apps asked for. Windows sometimes credits part of a big copy to whatever else was running. When several apps jump on the same day, none of them is blamed.
 - On a very busy PC Windows can drop some of its events. The app then says how many it missed.
 
+## Servers
+
+Stargazer can show whether your servers are up: a game server, Plex, a NAS, anything that answers on a TCP port. On the Stargazer page, tick **Servers**, then choose **Add a server**.
+
+- **Address and ports:** a name or a number, and one or more ports; the server's own settings or manual say which. For a server on the same PC, use `127.0.0.1`. Put a name before each port and Stargazer says which one is down. You can also paste the address of a web page, and the port is taken from it. Stargazer never shows addresses or port numbers, so pictures of it are safe to share.
+- **Messages:** if you want, you get one when a server stops answering and when it is back. The app asks every 30 seconds and only calls a server down after two misses in a row.
+- **Buttons:** each server can have its own, and each opens a program or a web page. A program can have launch options, so one game can have a button for each account.
+- **Passwords:** write `{password}` in the launch options and type the password in the box below them. It is kept encrypted in the app's settings, for your Windows account on this PC only. When you press the button, the program gets it as part of its command line, and other programs running on your PC can read that. So use this only for passwords where that is all right.
+
+"Up" means that something answered on the port. It doesn't prove that the server behind it is working well.
+
 ## Drive health
 
 NVMe drives report wear and totals in a standard way. SATA drives don't, and makers number their figures differently, so the app only shows those it knows (Samsung, Crucial, Micron, Intel, Kingston, WD and SanDisk). Totals are in decimal TB (1,000 GB), as drive makers rate them; tools that count 1,024 GB show about 9% less. USB drives, and drives behind some RAID drivers, don't pass their record on. The app asks questions only: it runs no tests and never writes to a drive.
@@ -105,12 +116,13 @@ The app draws itself with the processor, so it needs next to no graphics memory 
 
 ## Privacy
 
-Everything the app counts stays on your PC. It goes online for two things:
+Everything the app counts stays on your PC. It goes online for three things:
 
 - **The update check:** once a day it asks GitHub for the newest version number. You can switch this off on the About page. Nothing is downloaded or installed by itself.
 - **The weather,** only if you switch it on in Stargazer: the place you chose is sent to [Open-Meteo](https://open-meteo.com/), whose free service is for non-commercial use.
+- **Your servers,** only if you add some: it connects to each address and port you entered to see if it answers, and sends nothing. The list stays on your PC.
 
-As with any website, both can see your IP address.
+As with any website, each of them can see your IP address.
 
 ## Remove it
 
@@ -133,6 +145,7 @@ Double-click **Build and start.cmd**. It uses the C# compiler that is part of Wi
 |---|---|
 | `App.cs` | The window, the Overview, Write Trails and VRAM pages, settings of Stargazer |
 | `Alerts.cs`, `Drives.cs`, `About.cs`, `Tables.cs` | Warnings and messages; the Drives page; About, updates and export; sorting and finding |
+| `Servers.cs` | Your servers: asking whether they answer, their buttons and saved passwords |
 | `Stargazer.cs`, `Spot.cs`, `Wallpaper.cs` | The widget, where it belongs on the screen, and the wallpaper behind it |
 | `Trace.cs`, `Tally.cs` | Listening to Windows' file and disk events, and turning them into totals |
 | `History.cs`, `Reach.cs` | Reading Windows' own usage history |
