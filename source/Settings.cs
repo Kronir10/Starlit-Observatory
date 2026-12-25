@@ -33,17 +33,19 @@ namespace Observatory
     {
         public static readonly string[] Keys = { "clock", "weather", "system", "network", "drives", "top", "writes" };
         public static string NameOf(string key) { return key == "clock" ? "Clock and date" : key == "weather" ? "Weather" : key == "system" ? "Processor, memory and graphics" : key == "network" ? "Network" : key == "drives" ? "Drives" : key == "top" ? "Top processes" : "Write Trails"; }
-        public bool Shown, Locked, Moving, Hover; public int Solid, Frost; public List<string> Order; public HashSet<string> On;
+        public bool Shown, Locked, Moving, Hover; public int Solid, Frost; public List<string> Order; public HashSet<string> On, Folded;
         public StarOptions()
         {
             Shown = Settings.Yes("stargazer", false); Locked = Settings.Yes("stargazer.locked", false); Moving = Settings.Yes("stargazer.animated-wallpaper", false); Hover = Settings.Yes("stargazer.hover", false); Solid = Settings.Number("stargazer.opacity", 100, 0, 100); Frost = Settings.Number("stargazer.glass", 55, 0, 100);
             Order = Settings.Get("stargazer.order", "").Split(',').Where(k => Keys.Contains(k)).Distinct().ToList(); foreach (string k in Keys) if (!Order.Contains(k)) Order.Add(k);          // sections added in a later version go last
-            On = new HashSet<string>(Keys.Where(k => Settings.Yes("stargazer.show." + k, k != "weather")));
+            On = new HashSet<string>(Keys.Where(k => Settings.Yes("stargazer.show." + k, k != "weather"))); Folded = new HashSet<string>(Settings.Get("stargazer.folded", "").Split(',').Where(CanFold));
         }
         public void Save()
         {
-            Settings.Set("stargazer", Shown); Settings.Set("stargazer.locked", Locked); Settings.Set("stargazer.animated-wallpaper", Moving); Settings.Set("stargazer.hover", Hover); Settings.Set("stargazer.opacity", Solid.ToString()); Settings.Set("stargazer.glass", Frost.ToString()); Settings.Set("stargazer.order", string.Join(",", Order.ToArray())); foreach (string k in Keys) Settings.Set("stargazer.show." + k, On.Contains(k));
+            Settings.Set("stargazer", Shown); Settings.Set("stargazer.locked", Locked); Settings.Set("stargazer.animated-wallpaper", Moving); Settings.Set("stargazer.hover", Hover); Settings.Set("stargazer.opacity", Solid.ToString()); Settings.Set("stargazer.glass", Frost.ToString()); Settings.Set("stargazer.order", string.Join(",", Order.ToArray())); Settings.Set("stargazer.folded", string.Join(",", Keys.Where(Folded.Contains).ToArray())); foreach (string k in Keys) Settings.Set("stargazer.show." + k, On.Contains(k));
         }
+        public static bool CanFold(string key) { return key != "clock" && Keys.Contains(key); }        // the clock has no heading to click
+        public bool Open(string key) { return On.Contains(key) && !Folded.Contains(key); }
         public bool Move(string key, int to) { int i = Order.IndexOf(key); to = Math.Max(0, Math.Min(Order.Count - 1, to)); if (i < 0 || i == to) return false; Order.RemoveAt(i); Order.Insert(to, key); return true; }
     }
 }

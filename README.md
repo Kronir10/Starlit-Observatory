@@ -12,7 +12,7 @@ It started with a driver bug that quietly wrote hundreds of gigabytes to an SSD.
 - **Write Trails:** which apps write to each drive, how much of it really reaches the drive, and which files. It also reads the daily history Windows already keeps, about two months of it, so there is something to see right away. Days when an app wrote far more than usual are highlighted, and you can get a message when it happens. Click a column to sort by it, type to find an app or file, or export everything for a spreadsheet.
 - **VRAM:** what each app really keeps on the graphics card, now and over time, with a message when an app in the background keeps taking more.
 - **Drives:** wear, total written, temperature and hours, from the drive's own health record.
-- **Stargazer:** a desktop widget with any of the above, plus a clock and the weather. Choose and order its sections, set its opacity, and drag it to an edge of the screen to snap it there. It can also stay hidden until the mouse is over its place.
+- **Stargazer:** a desktop widget with any of the above, plus a clock and the weather. Choose and order its sections, click a heading to fold one down to a single line, set its opacity, and drag it to an edge of the screen to snap it there. It can also stay hidden until the mouse is over its place.
 - Themes: System, Light, Dark, Nebula, Glass (your wallpaper, blurred) and Void (black and gray, for OLED screens).
 
 It only looks. It never closes, blocks, cleans or changes anything.
@@ -41,12 +41,11 @@ A game starting up:
 
 ### Stargazer
 
-In Nebula, in Glass with the mouse over the drives, and in Dark with its right-click menu:
+In Nebula with everything open, and in Dark with four sections folded and the mouse over the top processes:
 
 <p>
-  <img src="images/stargazer-nebula.png" width="30%" align="top" alt="Stargazer in the Nebula theme, showing the clock, weather, system, network, drives, top processes and Write Trails">
-  <img src="images/stargazer-drive-activity-glass.png" width="30%" align="top" alt="Stargazer in the Glass theme, showing what each drive is reading and writing">
-  <img src="images/stargazer-menu-dark.png" width="30%" align="top" alt="Stargazer in the Dark theme with its right-click menu open">
+  <img src="images/stargazer-nebula.png" width="40%" align="top" alt="Stargazer in the Nebula theme, showing the clock, weather, system, network, drives with their names, top processes and Write Trails">
+  <img src="images/stargazer-folded-dark.png" width="40%" align="top" alt="Stargazer in the Dark theme with the weather, system, network and drives folded down to one line each">
 </p>
 
 ### Themes

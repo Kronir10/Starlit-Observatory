@@ -524,7 +524,7 @@
                     <StackPanel x:Name="StarMovingPart" Margin="0,8,0,0"><CheckBox x:Name="StarMoving" Style="{StaticResource Check}" Content="My wallpaper is animated"/><TextBlock Style="{StaticResource Dim}" Margin="29,0,0,0" Text="Uses Windows' own blur, which follows a moving picture. The slider then changes the tint, not the blur."/></StackPanel>
                 </StackPanel></Border>
                 <Border Style="{StaticResource Card}" Margin="0,10,0,0" Width="720"><StackPanel>
-                    <DockPanel><Button x:Name="StarReset" DockPanel.Dock="Right" Content="Reset order" Style="{StaticResource Btn}" Height="28"/><StackPanel><TextBlock Text="Sections" Style="{StaticResource Title}"/><TextBlock Text="Drag a section by its dots, or use the arrows" Style="{StaticResource Dim}"/></StackPanel></DockPanel>
+                    <DockPanel><Button x:Name="StarReset" DockPanel.Dock="Right" Content="Reset order" Style="{StaticResource Btn}" Height="28"/><StackPanel><TextBlock Text="Sections" Style="{StaticResource Title}"/><TextBlock Text="Drag a section by its dots, or use the arrows. On Stargazer, click a heading to fold it." Style="{StaticResource Dim}"/></StackPanel></DockPanel>
                     <StackPanel x:Name="StarParts" Margin="0,10,0,0" Background="Transparent"/>
                 </StackPanel></Border>
                 <Border x:Name="PlaceCard" Style="{StaticResource Card}" Margin="0,10,0,0" Width="720"><StackPanel>

@@ -26,8 +26,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Starlit Observatory")]
 [assembly: AssemblyCompany("Kronir")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Kronir")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 namespace Observatory
@@ -134,7 +134,7 @@ namespace Observatory
             Window.DpiChanged += delegate { Window.Dispatcher.BeginInvoke(new Action(delegate { Afresh(Window); }), DispatcherPriority.Loaded); };        // sizes were rounded for the old scaling; without this, text and icons can end up a pixel out of shape
             Size0(); Window.SourceInitialized += delegate { PutBack(); Paint(); }; Window.Activated += delegate { Rest(false); }; Window.Deactivated += delegate { Rest(true); }; Window.IsVisibleChanged += delegate { if (Window.IsVisible) { Writes(); if (metric >= 0) DrawGraph(); } CardFeed(); };
             Window.Closing += delegate(object o, CancelEventArgs e) { if (leaving) return; KeepPlace(); if (star.Shown || stay) { gazer.TidySoon(); e.Cancel = true; Window.Hide(); if (!star.Shown && !Settings.Yes("tray.told", false)) { Settings.Set("tray.told", true); tray.Tell("Still running", "Starlit Observatory is here in the tray. Right-click the icon for more, or to exit.", null); } } else Quit(); }; application.SessionEnding += delegate { KeepPlace(); leaving = true; SaveLog(); };
-            gazer = new Stargazer(star, Window.Resources, delegate { return painted ?? Themes.Resolve(choice, Themes.WindowsUsesDark()); }, delegate { return choice == ThemeChoice.Glass; }, Open, delegate { Get<RadioButton>("GoWrites").IsChecked = true; Open(); }, delegate { Star(false); if (!Window.IsVisible && !stay) Quit(); }, Quit); tray = new Tray(); gazer.Front = tray.Front; tray.Clicked += Open; tray.Menu += TrayMenu; gazer.Changed += StarPage; StarSetUp(); AlertsSetUp(); AboutSetUp(); TablesSetUp();
+            gazer = new Stargazer(star, Window.Resources, delegate { return painted ?? Themes.Resolve(choice, Themes.WindowsUsesDark()); }, delegate { return choice == ThemeChoice.Glass; }, Open, delegate { Get<RadioButton>("GoWrites").IsChecked = true; Open(); }, delegate { Star(false); if (!Window.IsVisible && !stay) Quit(); }, Quit); tray = new Tray(); gazer.Front = tray.Front; tray.Clicked += Open; tray.Menu += TrayMenu; gazer.Changed += delegate { StarPage(); StarFeeds(); }; StarSetUp(); AlertsSetUp(); AboutSetUp(); TablesSetUp();
             SystemEvents.UserPreferenceChanged += Prefer; Page(0); Paint(); Writes(); meterTimer = new System.Threading.Timer(Measure, null, 200, 2000);
         }
         public void Start(bool quiet) { StartFromHere(); if (star.Shown) gazer.Show(); if (!quiet) Window.Show(); StarFeeds(); if (Background.Installed) Listen(new BackSession()); }
@@ -359,7 +359,7 @@ namespace Observatory
 
         // ---- Stargazer
         bool settingUp; readonly Dictionary<string, Border> partRows = new Dictionary<string, Border>(); string dragging; const double PartHeight = 40; const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", AllowedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", RunName = "Starlit Observatory"; static string RunLine { get { return "\"" + Assembly.GetExecutingAssembly().Location + "\" --widget"; } } Place place; Sky sky; DateTime skyNext, skyGot; bool skyFailed; bool skyBusy; int skyAsked;
-        void StarFeeds() { meters.WantDrives = star.Shown && star.On.Contains("drives"); meters.WantTop = star.Shown && star.On.Contains("top"); if (star.Shown) { gazer.Take(now); StarWrites(); gazer.Sky(sky, place != null, skyFailed); } }
+        void StarFeeds() { meters.WantDrives = star.Shown && star.Open("drives"); meters.WantTop = star.Shown && star.Open("top"); if (star.Shown) { gazer.Take(now); StarWrites(); gazer.Sky(sky, place != null, skyFailed); } }
         // ---- the icon beside the clock, and how the app starts and closes
         readonly Tray tray; bool stay = Settings.Yes("tray.stay", true); ContextMenu menu;
         void TrayMenu()
