@@ -4,15 +4,16 @@ Shows what your Windows PC is doing, and which apps are writing to your drives.
 
 It started with a driver bug that quietly wrote hundreds of gigabytes to an SSD. Windows doesn't make that easy to see. This app does.
 
-![Write Trails in the Nebula theme: a message that NVDisplay.Container.exe wrote 433 GB on 10 days, above a bar chart of the past two months with those days highlighted](images/write-trails-nebula.png)
+![Write Trails in the Nebula theme: a bar chart of the past two months, with the days when an app wrote far more than usual in pink and marked with a star, above a table of apps](images/write-trails-nebula.png)
 
 ## What it does
 
-- **Overview:** processor, memory, graphics load, graphics memory, drives and network, with a graph of the last hour.
+- **Overview:** processor, memory, graphics load, graphics memory, drives and network, with a graph of the last hour. With an Nvidia card it also shows the card's temperature.
 - **Write Trails:** which apps write to each drive, how much of it really reaches the drive, and which files. It also reads the daily history Windows already keeps, about two months of it, so there is something to see right away. Days when an app wrote far more than usual are highlighted, and you can get a message when it happens. Click a column to sort by it, type to find an app or file, or export everything for a spreadsheet.
 - **VRAM:** what each app really keeps on the graphics card, now and over time, with a message when an app in the background keeps taking more.
 - **Drives:** wear, total written, temperature and hours, from the drive's own health record.
-- **Stargazer:** a desktop widget with any of the above, plus a clock, the weather and your own servers. Choose and order its sections, click a heading to fold one down to a single line, set its opacity, and drag it to an edge of the screen to snap it there. It can also stay hidden until the mouse is over its place.
+- **Stargazer:** a desktop widget with any of the above, plus a clock, the weather and your own servers. Choose and order its sections, click a heading to fold one down to a single line, set its opacity, and drag it to an edge of the screen to snap it there. Double-click a section to open its page in the app, or right-click for everything else.
+- **Backup:** save your settings to a file, and restore them on this PC or another.
 - Themes: System, Light, Dark, Nebula, Glass (your wallpaper, blurred) and Void (black and gray, for OLED screens).
 
 It only looks. It never closes, blocks, cleans or changes anything, and the only programs it starts are the ones you put on a Stargazer button.
@@ -25,15 +26,15 @@ Pick an app to see its days, or a day to see its apps. This is the driver bug, o
 
 ![Write Trails in the Glass theme: NVDisplay.Container.exe day by day, with 89.6 GB on November 12 against a usual day of 32 MB](images/write-trails-one-app-glass.png)
 
-What reached the drives today, app by app:
+One app's days, and what reached the drives today, app by app:
 
-![Write Trails in the Nebula theme: a table of apps with the drive, how much reached it, and how much the app asked for](images/write-trails-apps-nebula.png)
+![Write Trails in the Nebula theme: steam.exe day by day, above a table of apps with the drive, how much reached it, and how much the app asked for](images/write-trails-apps-nebula.png)
 
 ### VRAM
 
 A game starting up:
 
-![The VRAM page in the Nebula theme: 11.1 GB in use, a graph that climbs as a game starts, and a table of apps](images/vram-nebula.png)
+![The VRAM page in the Nebula theme: 15.4 GB in use, a graph that climbs as a game starts, and a table of apps](images/vram-nebula.png)
 
 ### Drives
 
@@ -41,11 +42,12 @@ A game starting up:
 
 ### Stargazer
 
-In Nebula with everything open, and in Dark with four sections folded and the mouse over the top processes:
+With everything open, with every section folded, and with its right-click menu:
 
 <p>
-  <img src="images/stargazer-nebula.png" width="40%" align="top" alt="Stargazer in the Nebula theme, showing the clock, weather, system, network, drives with their names, top processes and Write Trails">
-  <img src="images/stargazer-folded-dark.png" width="40%" align="top" alt="Stargazer in the Dark theme with the weather, system, network and drives folded down to one line each">
+  <img src="images/stargazer-nebula.png" width="30%" align="top" alt="Stargazer in the Nebula theme, showing the clock, weather, system, network, drives with their names, top processes, Write Trails and two servers with their buttons">
+  <img src="images/stargazer-folded-nebula.png" width="30%" align="top" alt="Stargazer in the Nebula theme with every section folded down to one line">
+  <img src="images/stargazer-menu-nebula.png" width="35%" align="top" alt="Stargazer's right-click menu, with theme, opacity, text size, Keep on top and Hide for an hour">
 </p>
 
 ### Themes
@@ -91,6 +93,16 @@ Closing the window keeps the app in the tray, beside the clock. Right-click its 
 - Past days come from Windows' own records, which count what apps asked for. Windows sometimes credits part of a big copy to whatever else was running. When several apps jump on the same day, none of them is blamed.
 - On a very busy PC Windows can drop some of its events. The app then says how many it missed.
 
+## Stargazer
+
+Right-click Stargazer for its menu, or open the Stargazer page in the app for all of its settings.
+
+- **Text size:** five sizes, from Small to Largest. All of Stargazer grows with the text, and it keeps its size when the resolution changes.
+- **Keep it on top of other windows:** off at first, so Stargazer stays on the desktop, behind your windows. With it on, you can also let clicks pass through to whatever is underneath. To turn that off again, use the Stargazer page or the tray icon.
+- **Hide Stargazer while these are running:** choose all full-screen apps, or only the programs you pick. It looks at the names of programs and the size of windows, and never touches a game.
+- **Hide it until the mouse is over its place**, or hide it for an hour from the menu.
+- When other windows cover it completely, Stargazer stops drawing until some of it can be seen again. Tracking, warnings and server messages carry on.
+
 ## Servers
 
 Stargazer can show whether your servers are up: a game server, Plex, a NAS, anything that answers on a TCP port. On the Stargazer page, tick **Servers**, then choose **Add a server**.
@@ -99,6 +111,9 @@ Stargazer can show whether your servers are up: a game server, Plex, a NAS, anyt
 - **Messages:** if you want, you get one when a server stops answering and when it is back. The app asks every 30 seconds and only calls a server down after two misses in a row.
 - **Buttons:** each server can have its own, and each opens a program or a web page. A program can have launch options, so one game can have a button for each account.
 - **Passwords:** write `{password}` in the launch options and type the password in the box below them. It is kept encrypted in the app's settings, for your Windows account on this PC only. When you press the button, the program gets it as part of its command line, and other programs running on your PC can read that. So use this only for passwords where that is all right.
+
+- **History:** the Stargazer page shows how much of the past week each server was up, and when it last went down. Time when your PC was off, asleep or without a network isn't counted. The figure appears once a server has been watched for about an hour.
+- **Check now** asks all your servers straight away.
 
 "Up" means that something answered on the port. It doesn't prove that the server behind it is working well.
 
@@ -109,6 +124,12 @@ NVMe drives report wear and totals in a standard way. SATA drives don't, and mak
 "Reserve left" (called "Spare space left" in version 1.0) is not free space. NVMe drives keep some memory in reserve, out of sight of Windows, to replace parts that wear out. 100% means all of that reserve is still there.
 
 The health record is a hint, not a guarantee. Drives can fail without a warning, so keep backups.
+
+## Back up your settings
+
+On the About page, **Back up** saves your settings to a file and **Restore** reads them back. The app restarts after restoring.
+
+Saved passwords are left out, because Windows encrypts them for your account on one PC. On another PC you type them again. The file does hold your servers' addresses and your weather place, so keep it to yourself. Counts and history aren't in it.
 
 ## What it uses itself
 
@@ -145,15 +166,16 @@ Double-click **Build and start.cmd**. It uses the C# compiler that is part of Wi
 |---|---|
 | `App.cs` | The window, the Overview, Write Trails and VRAM pages, settings of Stargazer |
 | `Alerts.cs`, `Drives.cs`, `About.cs`, `Tables.cs` | Warnings and messages; the Drives page; About, updates and export; sorting and finding |
-| `Servers.cs` | Your servers: asking whether they answer, their buttons and saved passwords |
+| `Servers.cs`, `Uptime.cs` | Your servers: asking whether they answer, their buttons and saved passwords; how long each was up |
 | `Stargazer.cs`, `Spot.cs`, `Wallpaper.cs` | The widget, where it belongs on the screen, and the wallpaper behind it |
+| `Quiet.cs` | When Stargazer hides or pauses |
 | `Trace.cs`, `Tally.cs` | Listening to Windows' file and disk events, and turning them into totals |
 | `History.cs`, `Reach.cs` | Reading Windows' own usage history |
 | `Helper.cs`, `Background.cs` | The parts that run with admin rights |
 | `Health.cs` | Reading the drives' health records |
-| `Meters.cs`, `Busy.cs`, `Card.cs` | Live readings, top processes, graphics memory over time |
-| `Store.cs`, `Settings.cs` | Daily totals, unusual days, and the app's settings |
-| `Tray.cs`, `Charts.cs`, `Themes.cs`, `Weather.cs`, `Window.xaml` | The tray icon, charts, colors, weather and layout |
+| `Meters.cs`, `Busy.cs`, `Card.cs`, `Heat.cs` | Live readings, top processes, graphics memory over time, the graphics card's temperature |
+| `Store.cs`, `Settings.cs`, `Backup.cs` | Daily totals, unusual days, the app's settings, and backing them up |
+| `Tray.cs`, `Charts.cs`, `Themes.cs`, `Starlight.cs`, `Weather.cs`, `Window.xaml` | The tray icon, charts, colors, the night sky look of Nebula, Glass and Void, weather and layout |
 
 The code keeps to C# 5, because that is what the compiler included with Windows accepts.
 
