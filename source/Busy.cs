@@ -35,6 +35,9 @@ namespace Observatory
             }
             return null;
         }
+        // The names of the programs that are running, or of those among them that are asked for, such as "game.exe".
+        public HashSet<string> Names() { return Names(null); }
+        public HashSet<string> Names(HashSet<int> only) { List<One> all = Read(); return new HashSet<string>(all == null ? new string[0] : all.Where(o => only == null || only.Contains(o.Id)).Select(o => o.App + ".exe"), StringComparer.OrdinalIgnoreCase); }
         static List<Use> Most(IEnumerable<Use> all) { return all.GroupBy(u => u.App, StringComparer.OrdinalIgnoreCase).Select(g => new Use { App = g.Key, Amount = g.Sum(u => u.Amount) }).Where(u => u.Amount > 0).OrderByDescending(u => u.Amount).Take(3).ToList(); }
 
         // graphics: memory on the graphics card, by process

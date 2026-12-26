@@ -111,45 +111,49 @@ namespace Observatory
     {
         List<Server> servers = new List<Server>(); Server editing, draft; bool asking; DateTime askNext, askedLast, calmUntil; readonly DispatcherTimer askTime = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
         bool Watched { get { return servers.Count > 0 && star.On.Contains("servers") && (star.Shown || Window.IsVisible || servers.Any(s => s.Tell)); } }
-        void ServersSetUp() { servers = Servers.Read(Settings.Get("servers", "")); askTime.Tick += delegate { AskServers(); }; askTime.Start(); Get<Button>("ServerAdd").Click += delegate { Edit(null); }; ServerList(); }
+        readonly Uptime uptime = new Uptime(Path.Combine(App.DataFolder(), "server-history.txt")); bool checking;
+        void CheckServers() { if (servers.Count == 0 || checking) return; checking = true; askNext = DateTime.MinValue; gazer.Checking = true; ServerStates(); AskServers(); if (!asking) Checked(); }        // by hand; when a round is on its way already, its answer will do
+        void Checked() { if (!checking) return; checking = gazer.Checking = false; ServerStates(); }
+        void ServersSetUp() { servers = Servers.Read(Settings.Get("servers", "")); Get<Button>("ServerCheck").Click += delegate { CheckServers(); }; askTime.Tick += delegate { AskServers(); }; askTime.Start(); Get<Button>("ServerAdd").Click += delegate { Edit(null); }; ServerList(); }
         void ServersChanged() { Settings.Set("servers", Servers.Write(servers)); askNext = DateTime.MinValue; ServerList(); ShowServers(); AskServers(); }
         void ShowServers() { if (star.Shown) gazer.Servers(servers, OpenFor); }
         void OpenFor(Server s, Launch l) { string wrong = Servers.Open(l); if (wrong != null) { App.Log("opening something for a server: " + (wrong.StartsWith("\"") ? "the file is gone" : wrong)); tray.Tell((l.Name.Length > 0 ? l.Name : s.Name) + " didn't open", wrong, delegate { Get<RadioButton>("GoStar").IsChecked = true; Open(); }); } }
         void AskServers()        // every half minute; again after a few seconds when one didn't answer
         {
             DateTime n = DateTime.UtcNow; if (asking || n < askNext || !Watched) return; if (askedLast != DateTime.MinValue && n - askedLast > TimeSpan.FromMinutes(2)) calmUntil = n.AddMinutes(1); askedLast = n;        // after sleep the network needs a moment, so that isn't reported
-            bool net; try { net = NetworkInterface.GetIsNetworkAvailable(); } catch (NetworkInformationException) { net = true; } List<Server> mine = servers.ToList(); if (!net && !mine.All(s => s.Address == "localhost" || s.Address.StartsWith("127."))) { askNext = n.AddSeconds(15); foreach (Server s in mine) s.Known = false; ServerStates(); return; }
+            bool net; try { net = NetworkInterface.GetIsNetworkAvailable(); } catch (NetworkInformationException) { net = true; } List<Server> mine = servers.ToList(); if (!net && !mine.All(s => s.Address == "localhost" || s.Address.StartsWith("127."))) { askNext = n.AddSeconds(15); foreach (Server s in mine) { s.Known = false; uptime.Skip(Uptime.Key(s)); } ServerStates(); return; }
             asking = true; askNext = n.AddSeconds(30); List<KeyValuePair<string, int[]>> all = mine.Select(s => new KeyValuePair<string, int[]>(s.Address, s.Doors.Select(d => d.Number).ToArray())).ToList();
             ThreadPool.QueueUserWorkItem(delegate
             {
                 double[][] got = null; try { got = Servers.Ask(all, 2500); } catch (Exception e) { App.Log("asking the servers: " + e.Message); }
                 Window.Dispatcher.BeginInvoke(new Action(delegate
                 {
-                    asking = false; if (got == null || leaving) return; bool calm = DateTime.UtcNow < calmUntil;
+                    asking = false; if (got == null) foreach (Server s in mine) uptime.Skip(Uptime.Key(s)); if (got == null || leaving) { Checked(); return; } bool calm = DateTime.UtcNow < calmUntil; HashSet<string> counted0 = new HashSet<string>();
                     for (int i = 0; i < mine.Count; i++)
                     {
-                        Server s = mine[i]; if (!servers.Contains(s) || calm && got[i].Any(v => v < 0)) continue; int news = s.Take(got[i], DateTime.Now); if (!s.Tell || news == 0) continue; Server who = s; Action show = delegate { Get<RadioButton>("GoStar").IsChecked = true; Open(); };
+                        Server s = mine[i]; string key = Uptime.Key(s); if (!servers.Contains(s) || calm && got[i].Any(v => v < 0)) { uptime.Skip(key); continue; } int news = s.Take(got[i], DateTime.Now); if (counted0.Add(key)) { uptime.Took(key, s.Down, s.Doubtful, DateTime.UtcNow); if (news < 0) uptime.Went(key, s.Away); else if (news > 0) uptime.Back(key, DateTime.Now); } if (!s.Tell || news == 0) continue; Server who = s; Action show = delegate { Get<RadioButton>("GoStar").IsChecked = true; Open(); };
                         if (news < 0) tray.Tell(s.Name + " isn't answering", s.Doors.Count > 1 && s.State != "Down" ? s.State.Substring(0, s.State.Length - 5) + " stopped answering." : "It stopped answering at " + s.Away.ToString("t") + ".", show); else tray.Tell(s.Name + " is back", "It was away for " + For(DateTime.Now - s.Away) + ".", show);
                     }
-                    if (mine.Any(s => s.Doubtful)) askNext = DateTime.UtcNow.AddSeconds(5); ServerStates(); if (servers.Any(s => !mine.Contains(s))) askNext = DateTime.MinValue;
+                    if (mine.Any(s => s.Doubtful)) askNext = DateTime.UtcNow.AddSeconds(5); uptime.Save(false); checking = gazer.Checking = false; ServerStates(); if (servers.Any(s => !mine.Contains(s))) askNext = DateTime.MinValue;
                 }));
             });
         }
-        static string For(TimeSpan t) { return t.TotalMinutes < 1.5 ? "about a minute" : t.TotalMinutes < 90 ? Math.Round(t.TotalMinutes) + " minutes" : t.TotalHours < 36 ? Math.Round(t.TotalHours) + " hours" : Math.Round(t.TotalDays) + " days"; }
+        internal static string For(TimeSpan t) { return t.TotalMinutes < 1.5 ? "about a minute" : t.TotalMinutes < 90 ? Math.Round(t.TotalMinutes) + " minutes" : t.TotalHours < 36 ? Math.Round(t.TotalHours) + " hours" : Math.Round(t.TotalDays) + " days"; }
 
         // ---- the list and the form on the Stargazer page
-        readonly Dictionary<Server, TextBlock> serverStates = new Dictionary<Server, TextBlock>();
-        void ServerStates() { foreach (KeyValuePair<Server, TextBlock> x in serverStates) { x.Value.Text = x.Key.State; x.Value.SetResourceReference(TextBlock.ForegroundProperty, x.Key.Down ? "Bad" : "TextDim"); } ShowServers(); }
+        readonly Dictionary<Server, TextBlock> serverStates = new Dictionary<Server, TextBlock>(), serverPast = new Dictionary<Server, TextBlock>();
+        string PastOf(Server s) { return uptime.Say(Uptime.Key(s), s.Down, DateTime.Now); }
+        void ServerStates() { foreach (KeyValuePair<Server, TextBlock> x in serverStates) { x.Value.Text = checking ? "Checking…" : x.Key.State; x.Value.SetResourceReference(TextBlock.ForegroundProperty, x.Key.Down ? "Bad" : "TextDim"); } foreach (KeyValuePair<Server, TextBlock> x in serverPast) { string t = PastOf(x.Key); x.Value.Text = t; x.Value.Visibility = Show(t.Length > 0); } Get<Button>("ServerCheck").IsEnabled = !checking; ShowServers(); }
         static Button Small(string s, string spoken, double left) { Button b = new Button { Content = s, Height = 28, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(left, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; b.SetResourceReference(FrameworkElement.StyleProperty, "Btn"); System.Windows.Automation.AutomationProperties.SetName(b, spoken); return b; }
         static void Twice(Button b, Action sure) { DispatcherTimer t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) }; object was = b.Content; t.Tick += delegate { t.Stop(); b.Content = was; }; b.Click += delegate { if (t.IsEnabled) { t.Stop(); sure(); } else { b.Content = "Sure?"; t.Start(); } }; }        // a second click within four seconds
         void ServerList()
         {
-            StackPanel p = Get<StackPanel>("ServerRows"); p.Children.Clear(); serverStates.Clear(); Get<Button>("ServerAdd").Visibility = Show(draft == null); Get<StackPanel>("ServerForm").Visibility = Show(draft != null);
+            StackPanel p = Get<StackPanel>("ServerRows"); p.Children.Clear(); serverStates.Clear(); serverPast.Clear(); Get<Button>("ServerCheck").Visibility = Show(servers.Count > 0 && draft == null); Get<Button>("ServerAdd").Visibility = Show(draft == null); Get<StackPanel>("ServerForm").Visibility = Show(draft != null);
             foreach (Server one in servers)
             {
                 Server s = one; DockPanel d = new DockPanel { Margin = new Thickness(0, 0, 0, 10) }; Button gone = Small("Remove", "Remove " + s.Name, 6), edit = Small("Edit", "Edit " + s.Name, 6); Twice(gone, delegate { servers.Remove(s); if (editing == s) { editing = draft = null; } ServersChanged(); }); edit.Click += delegate { Edit(s); };
                 DockPanel.SetDock(gone, Dock.Right); d.Children.Add(gone); DockPanel.SetDock(edit, Dock.Right); d.Children.Add(edit); if (servers.IndexOf(s) > 0) { Button up = Small("Move up", "Move " + s.Name + " up", 6); up.Click += delegate { int i = servers.IndexOf(s); if (i < 1) return; servers.RemoveAt(i); servers.Insert(i - 1, s); ServersChanged(); }; DockPanel.SetDock(up, Dock.Right); d.Children.Add(up); }
-                TextBlock state = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 8, 0) }; DockPanel.SetDock(state, Dock.Right); d.Children.Add(state); serverStates[s] = state; StackPanel t = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; t.Children.Add(new TextBlock { Text = s.Name, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap }); d.Children.Add(t); p.Children.Add(d);
+                TextBlock state = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 8, 0) }; DockPanel.SetDock(state, Dock.Right); d.Children.Add(state); serverStates[s] = state; StackPanel t = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; t.Children.Add(new TextBlock { Text = s.Name, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap }); TextBlock was = Words("", "Dim", null); serverPast[s] = was; t.Children.Add(was); d.Children.Add(t); p.Children.Add(d);
             }
             if (servers.Count == 0 && draft == null) { TextBlock t = Words("None yet. Add a game server, a media server or anything else that answers on a port.", "Dim", null); t.Margin = new Thickness(0, 0, 0, 10); p.Children.Add(t); } ServerStates();
         }

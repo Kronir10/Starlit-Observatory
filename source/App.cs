@@ -26,8 +26,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Starlit Observatory")]
 [assembly: AssemblyCompany("Kronir")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Kronir")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 namespace Observatory
@@ -45,6 +45,7 @@ namespace Observatory
             if (args.Length == 3 && args[0] == "--helper") { int id; return int.TryParse(args[2], out id) ? Helper.Run(args[1], id) : 1; }
             if (args.Length == 1 && args[0] == "--background") { int code = 1; Thread run = new Thread(delegate() { code = Background.Run(); }); run.Start(); run.Join(); return code; }        // on a thread of its own kind, or Windows' sign-out message would never arrive
             if (args.Length == 2 && args[0] == "--background-on") return Background.SwitchOn(args[1]); if (args.Length == 1 && args[0] == "--background-off") return Background.SwitchOff();
+            if (args.Length == 2 && args[0] == "--again") { int before; if (int.TryParse(args[1], out before)) try { using (Process p = Process.GetProcessById(before)) p.WaitForExit(20000); } catch (ArgumentException) { } catch (InvalidOperationException) { } catch (Win32Exception) { } args = new string[0]; }        // started by itself after settings were restored
             bool first; using (Mutex one = new Mutex(true, "StarlitObservatory.Window", out first)) using (EventWaitHandle ask = new EventWaitHandle(false, EventResetMode.AutoReset, "StarlitObservatory.Open"))
             {
                 bool quiet = args.Length == 1 && args[0] == "--widget"; if (!first) { if (!quiet) { try { Native.AllowSetForegroundWindow(-1); } catch (EntryPointNotFoundException) { } ask.Set(); } return 0; }
@@ -121,7 +122,7 @@ namespace Observatory
             using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Window.xaml")) Window = (Window)XamlReader.Load(s);
             using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("App.ico")) if (s != null) Window.Icon = BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             for (int i = 0; i < 6; i++) past[i] = new List<double>(); log = new DayLog(Path.Combine(App.DataFolder(), "Days"), DateTime.Now);
-            Get<Border>("GraphHost").Child = graph; Get<Border>("DaysHost").Child = chart; Get<Border>("CardHost").Child = cardGraph; choice = Themes.LoadChoice(); Drawing();        // before the first window, or the graphics driver would already be loaded
+            Get<Border>("GraphHost").Child = graph; Get<Border>("DaysHost").Child = chart; Get<Border>("CardHost").Child = cardGraph; Panel night = Get<Grid>("HeaderSky"); night.Children.Add(new Horizon { Header = true }); night.Children.Add(new FaintStars { Wide = true, Tile = 1080, Each = 34 }); choice = Themes.LoadChoice(); Drawing();        // before the first window, or the graphics driver would already be loaded
             foreach (ThemeChoice t in Enum.GetValues(typeof(ThemeChoice))) { ThemeChoice mine = t; RadioButton b = Get<RadioButton>("Theme" + t); b.IsChecked = t == choice; b.Checked += delegate { choice = mine; Themes.SaveChoice(mine); Paint(); }; }
             for (int i = 0; i < 6; i++) { int mine = i; Get<RadioButton>("Tile" + i).Checked += delegate { metric = mine; DrawGraph(); }; } Get<RadioButton>("Tile0").IsChecked = true;
             Get<RadioButton>("GoOverview").Checked += delegate { Page(0); }; Get<RadioButton>("GoWrites").Checked += delegate { Text("ExportNote").Visibility = Visibility.Collapsed; Page(1); Writes(); }; Get<RadioButton>("GoCard").Checked += delegate { Page(3); CardPage(); }; Get<RadioButton>("GoStar").Checked += delegate { Page(2); }; Get<RadioButton>("GoDrives").Checked += delegate { Page(4); DrivesPage(); }; Get<RadioButton>("GoAbout").Checked += delegate { Page(5); AboutPage(); }; Get<Button>("DrivesTrack").Click += delegate { StartTracking(); DrawDrives(); }; Get<RadioButton>("GoOverview").IsChecked = true;
@@ -133,15 +134,15 @@ namespace Observatory
             ListBox apps = Get<ListBox>("Apps"); apps.SelectionChanged += delegate { if (filling) return; Row r = apps.SelectedItem as Row; app = r == null ? null : r.App; appDrive = r == null ? "" : r.Drive; Days(); FileRows(); }; apps.PreviewMouseWheel += Wheel; Get<ListBox>("Files").PreviewMouseWheel += Wheel; ListBox cl = Get<ListBox>("CardApps"); cl.PreviewMouseWheel += Wheel; cl.SelectionChanged += delegate { if (filling) return; Row r = cl.SelectedItem as Row; cardApp = r == null || r.App == Rest0 ? null : r.App; CardPage(); }; Get<Button>("CardAll").Click += delegate { cardApp = null; CardPage(); };
             Window.DpiChanged += delegate { Window.Dispatcher.BeginInvoke(new Action(delegate { Afresh(Window); }), DispatcherPriority.Loaded); };        // sizes were rounded for the old scaling; without this, text and icons can end up a pixel out of shape
             Size0(); Window.SourceInitialized += delegate { PutBack(); Paint(); }; Window.Activated += delegate { Rest(false); }; Window.Deactivated += delegate { Rest(true); }; Window.IsVisibleChanged += delegate { if (Window.IsVisible) { Writes(); if (metric >= 0) DrawGraph(); } CardFeed(); };
-            Window.Closing += delegate(object o, CancelEventArgs e) { if (leaving) return; KeepPlace(); if (star.Shown || stay) { gazer.TidySoon(); e.Cancel = true; Window.Hide(); if (!star.Shown && !Settings.Yes("tray.told", false)) { Settings.Set("tray.told", true); tray.Tell("Still running", "Starlit Observatory is here in the tray. Right-click the icon for more, or to exit.", null); } } else Quit(); }; application.SessionEnding += delegate { KeepPlace(); leaving = true; SaveLog(); };
-            gazer = new Stargazer(star, Window.Resources, delegate { return painted ?? Themes.Resolve(choice, Themes.WindowsUsesDark()); }, delegate { return choice == ThemeChoice.Glass; }, Open, delegate { Get<RadioButton>("GoWrites").IsChecked = true; Open(); }, delegate { Star(false); if (!Window.IsVisible && !stay) Quit(); }, Quit); tray = new Tray(); gazer.Front = tray.Front; tray.Clicked += Open; tray.Menu += TrayMenu; gazer.Changed += delegate { StarPage(); StarFeeds(); }; StarSetUp(); AlertsSetUp(); AboutSetUp(); TablesSetUp(); ServersSetUp();
+            Window.Closing += delegate(object o, CancelEventArgs e) { if (leaving) return; KeepPlace(); if (star.Shown || stay) { gazer.TidySoon(); e.Cancel = true; Window.Hide(); if (!star.Shown && !Settings.Yes("tray.told", false)) { Settings.Set("tray.told", true); tray.Tell("Still running", "Starlit Observatory is here in the tray. Right-click the icon for more, or to exit.", null); } } else Quit(); }; application.SessionEnding += delegate { KeepPlace(); leaving = true; SaveLog(); uptime.Save(true); };
+            gazer = new Stargazer(star, Window.Resources, delegate { return painted ?? Themes.Resolve(choice, Themes.WindowsUsesDark()); }, delegate { return choice == ThemeChoice.Glass; }, Open, delegate { Get<RadioButton>("GoWrites").IsChecked = true; Open(); }); gazer.Menu = StarMenu; gazer.OpenAt = OpenAt; gazer.Past = PastOf; gazer.Wanted = delegate { return StarWanted; }; gazer.CoverChanged += StarFeeds; tray = new Tray(); gazer.Front = tray.Front; tray.Clicked += Open; tray.Menu += TrayMenu; gazer.Changed += delegate { StarPage(); StarFeeds(); }; StarSetUp(); AlertsSetUp(); AboutSetUp(); TablesSetUp(); ServersSetUp(); QuietSetUp(); BackupSetUp(); StarAway();
             SystemEvents.UserPreferenceChanged += Prefer; Page(0); Paint(); Writes(); meterTimer = new System.Threading.Timer(Measure, null, 200, 2000);
         }
-        public void Start(bool quiet) { StartFromHere(); if (quiet) calmUntil = DateTime.UtcNow.AddMinutes(1); if (star.Shown) gazer.Show(); if (!quiet) Window.Show(); StarFeeds(); if (Background.Installed) Listen(new BackSession()); }
+        public void Start(bool quiet) { StartFromHere(); if (quiet) calmUntil = DateTime.UtcNow.AddMinutes(1); if (!quiet) Window.Show(); StarNow(); if (Background.Installed) Listen(new BackSession()); }
         public void Open() { if (leaving) return; if (!Window.IsVisible) Window.Show(); if (Window.WindowState == WindowState.Minimized) Window.WindowState = WindowState.Normal; Window.Activate(); }
         void Quit()
         {
-            if (leaving) return; KeepPlace(); leaving = true; if (session != null) { session.Stop(); session = null; } SaveLog(); if (meterTimer != null) meterTimer.Dispose(); SystemEvents.UserPreferenceChanged -= Prefer; gazer.Hide(); tray.Dispose(); application.Shutdown();
+            if (leaving) return; KeepPlace(); leaving = true; if (session != null) { session.Stop(); session = null; } SaveLog(); uptime.Save(true); if (meterTimer != null) meterTimer.Dispose(); SystemEvents.UserPreferenceChanged -= Prefer; gazer.Hide(); tray.Dispose(); application.Shutdown();
         }
         // The window comes back where it was, at the size it had. The first time it is 1080 by 800, or less on a small screen.
         void Size0() { Rect free = SystemParameters.WorkArea; Window.Width = Math.Max(Window.MinWidth, Math.Min(Window.Width, free.Width - 20)); Window.Height = Math.Max(Window.MinHeight, Math.Min(Window.Height, free.Height - 20)); if (Settings.Get("window", "").Length > 0) Window.WindowStartupLocation = WindowStartupLocation.Manual; }
@@ -176,7 +177,7 @@ namespace Observatory
         bool glassOn, glassInk, effects; Palette painted;
         void Paint()
         {
-            Drawing(); Palette p = painted = Themes.Resolve(choice, Themes.WindowsUsesDark()); effects = Effects(); Themes.Apply(p, Window.Resources); HwndSource s = PresentationSource.FromVisual(Window) as HwndSource; glassOn = false;
+            Drawing(); Palette p = painted = Themes.Resolve(choice, Themes.WindowsUsesDark()); effects = Effects(); Themes.Apply(p, Window.Resources); Style tab = (Style)Window.FindResource(p.Look.On ? "NavStar" : "Nav"); foreach (RadioButton b in Get<StackPanel>("Pages").Children) if (b.Style != tab) b.Style = tab; Get<Border>("PagesLine").Visibility = Show(p.Look.On); HwndSource s = PresentationSource.FromVisual(Window) as HwndSource; glassOn = false;
             if (s != null)
             {
                 bool wanted = choice == ThemeChoice.Glass && effects; Native.Set(s.Handle, 20, p.IsDark ? 1 : 0); Native.Set(s.Handle, 35, Native.ColorRef(p.Caption)); Native.Set(s.Handle, 36, Native.ColorRef(p.CaptionText));
@@ -198,7 +199,7 @@ namespace Observatory
         void Measure(object o)
         {
             if (Interlocked.Exchange(ref busy, 1) == 1) return;
-            try { Reading r = meters.Take(); Window.Dispatcher.BeginInvoke(new Action(delegate { Measured(r); })); } catch (Exception e) { App.Log("reading: " + e.Message); } finally { Interlocked.Exchange(ref busy, 0); }
+            try { string found = QuietLook(); Reading r = meters.Take(); Window.Dispatcher.BeginInvoke(new Action(delegate { if (leaving) return; QuietTook(found); Measured(r); })); } catch (Exception e) { App.Log("reading: " + e.Message); } finally { Interlocked.Exchange(ref busy, 0); }
         }
         static string Percent(double v) { return double.IsNaN(v) ? "–" : v.ToString("0") + "%"; }
         static string Gb(double v) { return double.IsNaN(v) ? "–" : (v / 1073741824).ToString("0.0") + " GB"; }
@@ -207,7 +208,7 @@ namespace Observatory
         {
             now = r; if (DateTime.Today != log.Day && (session == null || !started)) { try { log.Turn(DateTime.Now); } catch (Exception e) { App.Log("a new day: " + e.Message); } Warnings(); Writes(); } gazer.Take(r); if (r.Card != null) { cards.Take(r.Card, r.Vram, DateTime.Now, Front); CardWatch(); if (Get<StackPanel>("PageCard").IsVisible) CardPage(); } WeatherTime(); UpdateTime(); if (Get<StackPanel>("PageDrives").IsVisible) DrivesPage(); double[] v = { r.Cpu, r.MemoryUsed / r.MemoryTotal * 100, r.Gpu, r.Vram, r.DiskRead + r.DiskWrite, r.Down + r.Up }; for (int i = 0; i < 6; i++) { past[i].Add(v[i]); if (past[i].Count > 1800) past[i].RemoveAt(0); }
             Text("Now0").Text = Percent(r.Cpu); Text("Sub0").Text = double.IsNaN(r.CpuGHz) ? " " : r.CpuGHz.ToString("0.00") + " GHz"; Text("Now1").Text = Percent(v[1]); Text("Sub1").Text = Gb(r.MemoryUsed) + " of " + Gb(r.MemoryTotal);
-            Text("Now2").Text = Percent(r.Gpu); Text("Sub2").Text = "Busiest part of the card"; Text("Now3").Text = Gb(r.Vram); Text("Sub3").Text = double.IsNaN(r.VramTotal) ? " " : "of " + Gb(r.VramTotal);
+            Text("Now2").Text = Percent(r.Gpu); Text("Sub2").Text = double.IsNaN(r.Heat) ? "Busiest part of the card" : r.Heat.ToString("0") + " °C"; Text("Now3").Text = Gb(r.Vram); Text("Sub3").Text = double.IsNaN(r.VramTotal) ? " " : "of " + Gb(r.VramTotal);
             Text("Now4").Text = Rate(v[4]); Text("Sub4").Text = "Read " + Rate(r.DiskRead) + ", write " + Rate(r.DiskWrite); Text("Now5").Text = Rate(v[5]); Text("Sub5").Text = "Down " + Rate(r.Down) + ", up " + Rate(r.Up);
             using (Process me = Process.GetCurrentProcess()) { TimeSpan t = me.TotalProcessorTime; load = load * 0.7 + 0.3 * 100 * (t - cpu).TotalSeconds / Math.Max(0.1, cpuClock.Elapsed.TotalSeconds) / Environment.ProcessorCount; cpu = t; cpuClock.Restart(); Text("Foot").Text = "This app is using " + load.ToString("0.0") + "% of the processor and " + (me.PrivateMemorySize64 / 1e6).ToString("0") + " MB of memory" + helperUse; }
             if (metric >= 0 && Window.IsVisible) DrawGraph();
@@ -221,7 +222,7 @@ namespace Observatory
 
         // ---- VRAM
         const string Rest0 = "Windows and the driver"; static string Mb(double v) { return double.IsNaN(v) ? "–" : Math.Abs(v) >= 1000 * 1048576.0 ? (v / 1073741824).ToString("0.0") + " GB" : (v / 1048576).ToString("0") + " MB"; }
-        void CardFeed() { meters.WantCard = Get<StackPanel>("PageCard").IsVisible; }
+        void CardFeed() { meters.WantCard = Get<StackPanel>("PageCard").IsVisible; meters.WantHeat = Get<StackPanel>("PageOverview").IsVisible || gazer != null && gazer.Visible && !gazer.Covered && star.Open("system"); }
         void CardPage()
         {
             List<CardApp> all = cards.Apps.Values.Where(a => a.Now >= 1048576).OrderByDescending(a => a.Now).ToList(); CardApp one; if (cardApp == null || !cards.Apps.TryGetValue(cardApp, out one)) { one = null; cardApp = null; }
@@ -359,20 +360,40 @@ namespace Observatory
 
         // ---- Stargazer
         bool settingUp; readonly Dictionary<string, Border> partRows = new Dictionary<string, Border>(); string dragging; const double PartHeight = 40; const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", AllowedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", RunName = "Starlit Observatory"; static string RunLine { get { return "\"" + Assembly.GetExecutingAssembly().Location + "\" --widget"; } } Place place; Sky sky; DateTime skyNext, skyGot; bool skyFailed; bool skyBusy; int skyAsked;
-        void StarFeeds() { meters.WantDrives = star.Shown && star.Open("drives"); meters.WantTop = star.Shown && star.Open("top"); if (star.Shown) { gazer.Take(now); StarWrites(); gazer.Sky(sky, place != null, skyFailed); ShowServers(); } }
+        void StarFeeds() { bool on = gazer.Visible && !gazer.Covered; meters.WantDrives = on && star.Open("drives"); meters.WantTop = on && star.Open("top"); CardFeed(); if (on) { gazer.Take(now); StarWrites(); gazer.Sky(sky, place != null, skyFailed); ShowServers(); } }
         // ---- the icon beside the clock, and how the app starts and closes
         readonly Tray tray; bool stay = Settings.Yes("tray.stay", true); ContextMenu menu;
         void TrayMenu()
         {
             if (menu != null) menu.IsOpen = false; ContextMenu m = menu = new ContextMenu(); m.Resources.MergedDictionaries.Add(Window.Resources); m.SetResourceReference(FrameworkElement.StyleProperty, typeof(ContextMenu));
             Func<string, bool, Action, MenuItem> add = delegate(string s, bool ticked, Action a) { MenuItem i = new MenuItem { Header = s, IsChecked = ticked, IsEnabled = a != null }; if (a != null) i.Click += delegate { a(); }; m.Items.Add(i); return i; }; Action line = delegate { Separator s = new Separator(); s.SetResourceReference(FrameworkElement.StyleProperty, "MenuLine"); m.Items.Add(s); };
-            add("Open Starlit Observatory", false, Open).FontWeight = FontWeights.SemiBold; add("Show Stargazer", star.Shown, delegate { Star(!star.Shown); }); line();
+            add("Open Starlit Observatory", false, Open).FontWeight = FontWeights.SemiBold; add("Show Stargazer", star.Shown && !Resting, delegate { Star(!star.Shown || Resting); }); if (star.Shown && !Resting && quietFor != null) add("Hidden while " + quietFor + " is running", false, null); if (star.Top) add("Let clicks pass through Stargazer", star.Through, delegate { Through(!star.Through, false); }); line();
             if (back) add(backAway ? "Background tracking isn't running" : "Counting in the background", false, null); else if (switching || session != null && !started) add("Waiting for Windows…", false, null); else if (session == null) add("Start tracking", false, StartTracking); else add("Stop tracking", false, delegate { StopTracking(""); });
             line(); add("Start with Windows", StartsWithWindows(), delegate { StartWithWindows(!StartsWithWindows()); StarPage(); }); add("Exit", false, Quit); tray.Front(); m.Placement = PlacementMode.MousePoint; m.IsOpen = true;
         }
         void TrayTip() { if (tray != null) tray.Tip = "Starlit Observatory" + (session != null && started ? "\nWritten today: " + Say.Size(log.Today.Values.Sum(t => t.OnDisk)) : ""); }
         void StarWrites() { TrayTip(); if (gazer != null && gazer.Visible && star.On.Contains("writes")) gazer.Writes(session != null && started, log.Today.Values.ToList()); }
-        void Star(bool on) { star.Shown = on; star.Save(); if (on) gazer.Show(); else gazer.Hide(); StarFeeds(); StarPage(); Writes(); }
+        void Star(bool on) { star.Shown = on; star.Save(); hiddenUntil = DateTime.MinValue; StarNow(); StarPage(); Writes(); }
+        void OnTop(bool on) { star.Top = on; star.Save(); gazer.Stance(); StarPage(); }
+        void Through(bool on, bool tell) { star.Through = on; star.Save(); gazer.Stance(); StarPage(); if (on && tell) tray.Tell("Clicks now go through Stargazer", "Right-click this icon beside the clock to turn that off.", null); }
+        void TextSize(int size) { gazer.Resize(size); StarPage(); }
+        // Opens the page that belongs to a section of Stargazer.
+        void OpenAt(string section)
+        {
+            string page = section == "drives" ? "GoDrives" : section == "writes" ? "GoWrites" : section == "weather" || section == "servers" || section == "settings" ? "GoStar" : section == "system" || section == "top" || section == "network" ? "GoOverview" : null; if (page != null) Get<RadioButton>(page).IsChecked = true; if (section == "network") Get<RadioButton>("Tile5").IsChecked = true; Open();
+            if (section == "weather" || section == "servers") Window.Dispatcher.BeginInvoke(new Action(delegate { Get<Border>(section == "weather" ? "PlaceCard" : "ServerCard").BringIntoView(); if (section == "weather") Get<TextBox>("PlaceText").Focus(); }), DispatcherPriority.ContextIdle);
+        }
+        void StarMenu(ContextMenu m, string on)
+        {
+            Func<ItemsControl, string, bool, Action, MenuItem> add = delegate(ItemsControl to, string s, bool ticked, Action a) { MenuItem i = new MenuItem { Header = s, IsChecked = ticked }; if (a != null) i.Click += delegate { a(); }; to.Items.Add(i); return i; }; Action line = delegate { Separator s = new Separator(); s.SetResourceReference(FrameworkElement.StyleProperty, "MenuLine"); m.Items.Add(s); };
+            add(m, "Open Starlit Observatory", false, Open).FontWeight = FontWeights.SemiBold; string there = on == "weather" ? "Change place" : on == "servers" ? "Edit servers" : on == "drives" ? "Open Drives" : on == "writes" ? "Open Write Trails" : on == "system" || on == "top" || on == "network" ? "Open Overview" : null;
+            if (there != null) add(m, there, false, delegate { OpenAt(on); }); if (on == "servers" && servers.Count > 0) add(m, "Check servers now", false, CheckServers); add(m, "Stargazer settings", false, delegate { OpenAt("settings"); }); line();
+            MenuItem theme = add(m, "Theme", false, null), solid = add(m, "Opacity", false, null), size = add(m, "Text size", false, null); foreach (ThemeChoice t in Enum.GetValues(typeof(ThemeChoice))) { ThemeChoice mine = t; add(theme, t.ToString(), t == choice, delegate { Get<RadioButton>("Theme" + mine).IsChecked = true; }); }
+            int now0 = choice == ThemeChoice.Glass ? star.Frost : star.Solid; foreach (int v in new int[] { 100, 80, 60, 40, 20, 0, now0 }.Distinct().OrderByDescending(x => x)) { int mine = v; add(solid, v + "%", v == now0, delegate { if (choice == ThemeChoice.Glass) star.Frost = mine; else star.Solid = mine; star.Save(); gazer.Refresh(); StarPage(); gazer.TidySoon(); }); }
+            for (int i = 0; i < StarOptions.Sizes.Length; i++) { int mine = StarOptions.Sizes[i]; add(size, StarOptions.SizeNames[i], mine == star.Size, delegate { TextSize(mine); }); } line();
+            add(m, "Keep on top", star.Top, delegate { OnTop(!star.Top); }); if (star.Top) add(m, "Let clicks pass through", star.Through, delegate { Through(!star.Through, true); }); add(m, "Keep it in place", star.Locked, delegate { star.Locked = !star.Locked; star.Save(); StarPage(); }); add(m, gazer.AnyOpen() ? "Fold all sections" : "Unfold all sections", false, gazer.FoldAll); line();
+            add(m, "Hide for an hour", false, HideForAnHour); add(m, "Take Stargazer off the desktop", false, delegate { Star(false); if (!Window.IsVisible && !stay) Quit(); }); add(m, "Exit", false, Quit);
+        }
         static bool StartsWithWindows() { try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunKey)) if (k == null || !Mine(k.GetValue(RunName) as string)) return false; using (RegistryKey a = Registry.CurrentUser.OpenSubKey(AllowedKey)) { byte[] b = a == null ? null : a.GetValue(RunName) as byte[]; return b == null || b.Length == 0 || (b[0] & 1) == 0; } } catch { return false; } }        // Task Manager can switch it off without removing it
         static void StartWithWindows(bool on) { try { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey)) if (on) k.SetValue(RunName, RunLine); else k.DeleteValue(RunName, false); using (RegistryKey k = Registry.CurrentUser.OpenSubKey(AllowedKey, true)) if (k != null) k.DeleteValue(RunName, false); } catch (Exception e) { App.Log("starting with Windows: " + e.Message); } }
         static string Runs(string line) { if (line == null) return ""; line = line.Trim(); int i = line.StartsWith("\"") ? line.IndexOf('"', 1) : line.IndexOf(" --"); return i < 0 ? line.Trim('"') : line.Substring(0, i).Trim('"'); }
@@ -382,7 +403,7 @@ namespace Observatory
         {
             string[] p = Settings.Get("weather.place", "").Split('|'); double a, b; if (p.Length == 3 && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out a) && double.TryParse(p[2], NumberStyles.Float, CultureInfo.InvariantCulture, out b)) place = new Place { Name = p[0], Latitude = a, Longitude = b };
             Action<string, Action<bool>> check = delegate(string n, Action<bool> set) { CheckBox c = Get<CheckBox>(n); RoutedEventHandler h = delegate { if (!settingUp) set(c.IsChecked == true); }; c.Checked += h; c.Unchecked += h; };
-            check("StarShown", Star); check("StarLocked", v => { star.Locked = v; star.Save(); }); check("StarHover", v => { star.Hover = v; star.Save(); gazer.Hovering(); }); check("UseCard", v => { useCard = v; Settings.Set("draw.card", v); Drawing(); gazer.TidySoon(); }); check("RunStart", StartWithWindows); check("RunTray", v => { stay = v; Settings.Set("tray.stay", v); Writes(); }); check("StarMoving", v => { star.Moving = v; star.Save(); gazer.Refresh(); StarFeeds(); });
+            check("StarShown", Star); check("StarLocked", v => { star.Locked = v; star.Save(); }); check("StarTop", OnTop); check("StarThrough", v => Through(v, true)); for (int i = 0; i < StarOptions.Sizes.Length; i++) { int mine = StarOptions.Sizes[i]; RadioButton z = new RadioButton { Content = StarOptions.SizeNames[i], GroupName = "StarSizes", Tag = mine }; z.SetResourceReference(FrameworkElement.StyleProperty, "Segment"); z.Checked += delegate { if (!settingUp) TextSize(mine); }; Get<StackPanel>("StarSizes").Children.Add(z); } check("StarHover", v => { star.Hover = v; star.Save(); gazer.Hovering(); }); check("UseCard", v => { useCard = v; Settings.Set("draw.card", v); Drawing(); gazer.TidySoon(); }); check("RunStart", StartWithWindows); check("RunTray", v => { stay = v; Settings.Set("tray.stay", v); Writes(); }); check("StarMoving", v => { star.Moving = v; star.Save(); gazer.Refresh(); StarFeeds(); });
             Slider s = Get<Slider>("StarOpacity"); DispatcherTimer later = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) }; later.Tick += delegate { later.Stop(); star.Save(); gazer.TidySoon(); };
             s.ValueChanged += delegate { int v = (int)Math.Round(s.Value); Text("StarAmount").Text = v + "%"; if (settingUp) return; if (choice == ThemeChoice.Glass) star.Frost = v; else star.Solid = v; gazer.Refresh(); later.Stop(); later.Start(); };
             Get<Button>("StarReset").Click += delegate { star.Order = StarOptions.Keys.ToList(); Reordered(); };
@@ -412,7 +433,7 @@ namespace Observatory
         }
         void StarPage()
         {
-            settingUp = true; bool g = choice == ThemeChoice.Glass; Get<CheckBox>("StarShown").IsChecked = star.Shown; Get<CheckBox>("StarLocked").IsChecked = star.Locked; Get<CheckBox>("RunStart").IsChecked = StartsWithWindows(); Get<CheckBox>("RunTray").IsChecked = stay; Get<CheckBox>("StarMoving").IsChecked = star.Moving; Get<CheckBox>("StarHover").IsChecked = star.Hover; Get<CheckBox>("UseCard").IsChecked = useCard; Get<Slider>("StarOpacity").Value = g ? star.Frost : star.Solid; Text("StarAmount").Text = (g ? star.Frost : star.Solid) + "%"; settingUp = false;
+            settingUp = true; bool g = choice == ThemeChoice.Glass; Get<CheckBox>("StarShown").IsChecked = star.Shown; Get<CheckBox>("StarLocked").IsChecked = star.Locked; Get<CheckBox>("RunStart").IsChecked = StartsWithWindows(); Get<CheckBox>("RunTray").IsChecked = stay; Get<CheckBox>("StarMoving").IsChecked = star.Moving; Get<CheckBox>("StarHover").IsChecked = star.Hover; Get<CheckBox>("StarTop").IsChecked = star.Top; Get<CheckBox>("StarThrough").IsChecked = star.Through; Get<CheckBox>("StarThrough").IsEnabled = star.Top; foreach (RadioButton z in Get<StackPanel>("StarSizes").Children) z.IsChecked = (int)z.Tag == star.Size; Get<CheckBox>("UseCard").IsChecked = useCard; Get<Slider>("StarOpacity").Value = g ? star.Frost : star.Solid; Text("StarAmount").Text = (g ? star.Frost : star.Solid) + "%"; settingUp = false;
             Text("StarFull").Text = g ? "Frosted" : "Solid"; Get<StackPanel>("StarMovingPart").Visibility = Show(g); Get<Border>("PlaceCard").Visibility = Show(star.On.Contains("weather")); Get<Border>("ServerCard").Visibility = Show(star.On.Contains("servers")); Text("PlaceNow").Text = place == null ? "Which town or city should it show?" : "Showing the weather for " + place.Name;
         }
         void FindPlace()

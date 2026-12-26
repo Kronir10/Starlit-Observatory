@@ -46,8 +46,7 @@ namespace Observatory
                 {
                     if (!double.IsNaN(d.Wear))
                     {
-                        Grid g = new Grid { Height = 6, Margin = new Thickness(0, 12, 0, 4) }; double w = Math.Max(0, Math.Min(100, d.Wear)); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(w, 0.4), GridUnitType.Star) }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100 - w, GridUnitType.Star) });
-                        Border back0 = new Border { CornerRadius = new CornerRadius(3) }, fill = new Border { CornerRadius = new CornerRadius(3) }; back0.SetResourceReference(Border.BackgroundProperty, "Edge"); fill.SetResourceReference(Border.BackgroundProperty, worn ? "Note" : "BarFill"); Grid.SetColumnSpan(back0, 2); g.Children.Add(back0); g.Children.Add(fill); s.Children.Add(g);
+                        s.Children.Add(new CometBar { Height = 6, Round = 3, Worn = worn, Share = d.Wear / 100, Margin = new Thickness(0, 12, 0, 4) });
                         s.Children.Add(Words(d.Wear >= 100 ? "It has written more than it is rated for" : d.Wear.ToString("0") + "% of its rated life used", null, null));
                     }
                     WrapPanel facts = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) }; Func<string, string, StackPanel> fact = delegate(string name, string value) { StackPanel f = new StackPanel { Width = 170 }; f.Children.Add(Words(name, "Dim", null)); TextBlock v = Words(value, null, null); v.FontSize = 17; v.FontWeight = FontWeights.SemiBold; f.Children.Add(v); facts.Children.Add(f); return f; };

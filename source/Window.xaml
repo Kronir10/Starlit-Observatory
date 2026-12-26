@@ -209,6 +209,41 @@
             </Setter>
         </Style>
 
+        <!-- the pages as a constellation, in Nebula, Glass and Void. The line behind the dots is PagesLine. -->
+        <Style x:Key="NavStar" TargetType="RadioButton" BasedOn="{StaticResource Nav}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <StackPanel Background="Transparent">
+                            <Border x:Name="Face" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Height="30">
+                                <Grid><Border x:Name="Tint" Background="{DynamicResource TabTint}" CornerRadius="5" Visibility="Hidden"/><ContentPresenter Margin="16,0,16,0" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                            </Border>
+                            <Grid Height="16">
+                                <Ellipse x:Name="Dot" Width="5" Height="5" Fill="{DynamicResource Grip}"/>
+                                <Ellipse x:Name="Shine" Width="26" Height="26" Margin="-5" Fill="{DynamicResource Shine}" Visibility="Hidden"/>
+                                <Path x:Name="Star" Data="M8,0 Q9,7 16,8 Q9,9 8,16 Q7,9 0,8 Q7,7 8,0 Z" Width="16" Height="16" Fill="White" Visibility="Hidden"/>
+                            </Grid>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource Hover}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Tint" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Dot" Property="Visibility" Value="Hidden"/>
+                                <Setter TargetName="Shine" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Star" Property="Visibility" Value="Visible"/>
+                                <Setter Property="Foreground" Value="{DynamicResource SelText}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Focus}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- the readings on Overview -->
         <Style x:Key="Tile" TargetType="RadioButton">
             <Setter Property="OverridesDefaultStyle" Value="True"/>
@@ -338,8 +373,9 @@
         </Style>
         <Style TargetType="MenuItem">
             <Setter Property="OverridesDefaultStyle" Value="True"/><Setter Property="Foreground" Value="{DynamicResource Text}"/>
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem"><Border x:Name="Face" Background="Transparent" CornerRadius="3" Padding="8,7,24,7"><StackPanel Orientation="Horizontal"><Path x:Name="Tick" Width="14" Height="12" Data="M1.5,6 L5,9.5 L11.5,2" Stroke="{DynamicResource Plot}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Hidden" VerticalAlignment="Center"/><ContentPresenter ContentSource="Header" Margin="8,0,0,0"/></StackPanel></Border>
-                <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource TextDim}"/></Trigger><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Selection}"/><Setter Property="Foreground" Value="{DynamicResource SelText}"/><Setter TargetName="Tick" Property="Stroke" Value="{DynamicResource SelText}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem"><Border x:Name="Face" Background="Transparent" CornerRadius="3" Padding="8,7,8,7"><DockPanel><Path x:Name="More" DockPanel.Dock="Right" Width="6" Height="9" Data="M1,0.5 L5,4.5 L1,8.5" Stroke="{DynamicResource TextDim}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="10,0,0,0" Visibility="Hidden"/>
+                <Popup x:Name="PART_Popup" DockPanel.Dock="Right" AllowsTransparency="True" Focusable="False" Placement="Right" HorizontalOffset="6" VerticalOffset="-5" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"><Border Background="{DynamicResource TipBack}" BorderBrush="{DynamicResource TipEdge}" BorderThickness="1" CornerRadius="4" Padding="4"><StackPanel IsItemsHost="True"/></Border></Popup><StackPanel Orientation="Horizontal"><Path x:Name="Tick" Width="14" Height="12" Data="M1.5,6 L5,9.5 L11.5,2" Stroke="{DynamicResource Plot}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Hidden" VerticalAlignment="Center"/><ContentPresenter ContentSource="Header" Margin="8,0,0,0"/></StackPanel></DockPanel></Border>
+                <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="HasItems" Value="True"><Setter TargetName="More" Property="Visibility" Value="Visible"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource TextDim}"/></Trigger><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Selection}"/><Setter Property="Foreground" Value="{DynamicResource SelText}"/><Setter TargetName="Tick" Property="Stroke" Value="{DynamicResource SelText}"/><Setter TargetName="More" Property="Stroke" Value="{DynamicResource SelText}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
         </Style>
         <Style x:Key="MenuLine" TargetType="Separator"><Setter Property="OverridesDefaultStyle" Value="True"/><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Separator"><Rectangle Height="1" Margin="8,4,8,4" Fill="{DynamicResource TipEdge}"/></ControlTemplate></Setter.Value></Setter></Style>
 
@@ -379,8 +415,9 @@
         </DataTemplate>
     </Window.Resources>
     <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="3"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <Border Background="{DynamicResource Header}" Padding="22,12,22,12">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid x:Name="HeaderSky" IsHitTestVisible="False"/>
+        <Border Background="{DynamicResource HeaderBack}" Padding="{DynamicResource HeaderPad}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <RadioButton x:Name="ThemeSystem" Content="System" Style="{StaticResource Segment}" GroupName="Theme"/><RadioButton x:Name="ThemeLight" Content="Light" Style="{StaticResource Segment}" GroupName="Theme"/><RadioButton x:Name="ThemeDark" Content="Dark" Style="{StaticResource Segment}" GroupName="Theme"/><RadioButton x:Name="ThemeNebula" Content="Nebula" Style="{StaticResource Segment}" GroupName="Theme"/><RadioButton x:Name="ThemeGlass" Content="Glass" Style="{StaticResource Segment}" GroupName="Theme"/><RadioButton x:Name="ThemeVoid" Content="Void" Style="{StaticResource Segment}" GroupName="Theme"/>
@@ -391,8 +428,11 @@
                 </StackPanel>
             </DockPanel>
         </Border>
-        <Rectangle Grid.Row="1" Fill="{DynamicResource TopLine}"/>
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="22,14,22,0"><RadioButton x:Name="GoOverview" Content="Overview" Style="{StaticResource Nav}" GroupName="Pages"/><RadioButton x:Name="GoWrites" Content="Write Trails" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoCard" Content="VRAM" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoDrives" Content="Drives" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoStar" Content="Stargazer" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoAbout" Content="About" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/></StackPanel>
+        <Rectangle Grid.Row="1" Height="{DynamicResource TopLineHeight}" Fill="{DynamicResource TopLine}"/>
+        <Grid Grid.Row="2" Margin="{DynamicResource PagesPad}" HorizontalAlignment="Left">
+            <Border x:Name="PagesLine" Height="1" Margin="0,0,0,7" VerticalAlignment="Bottom" Background="{DynamicResource PagesInk}"/>
+            <StackPanel x:Name="Pages" Orientation="Horizontal"><RadioButton x:Name="GoOverview" Content="Overview" Style="{StaticResource Nav}" GroupName="Pages"/><RadioButton x:Name="GoWrites" Content="Write Trails" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoCard" Content="VRAM" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoDrives" Content="Drives" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoStar" Content="Stargazer" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoAbout" Content="About" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/></StackPanel>
+        </Grid>
         <ScrollViewer x:Name="Scroller" Grid.Row="3" VerticalScrollBarVisibility="Auto" Focusable="False">
         <Grid Margin="22,14,22,18">
             <StackPanel x:Name="PageOverview">
@@ -504,6 +544,12 @@
                     <DockPanel><Button x:Name="LinkCode" DockPanel.Dock="Right" Content="GitHub" Style="{StaticResource Btn}" MinWidth="190"/><StackPanel><TextBlock Text="Source code and downloads"/><TextBlock Text="Report a problem there, too" Style="{StaticResource Dim}"/></StackPanel></DockPanel>
                 </StackPanel></Border>
                 <Border Style="{StaticResource Card}" Margin="0,10,0,0" Width="720"><StackPanel>
+                    <TextBlock Text="Your settings" Style="{StaticResource Title}" Margin="0,0,0,6"/>
+                    <DockPanel><Button x:Name="LoadSettings" DockPanel.Dock="Right" Content="Restore…" Style="{StaticResource Btn}" Margin="8,0,0,0"/><Button x:Name="SaveSettings" DockPanel.Dock="Right" Content="Back up…" Style="{StaticResource Btn}" Margin="8,0,0,0"/><TextBlock Text="Keep them in a file, or take them to another PC" VerticalAlignment="Center" TextWrapping="Wrap"/></DockPanel>
+                    <TextBlock x:Name="SettingsNote" Style="{StaticResource Dim}" Margin="0,8,0,0"/>
+                    <StackPanel x:Name="LoadSure" Orientation="Horizontal" Margin="0,10,0,0"><Button x:Name="LoadYes" Content="Replace my settings" Style="{StaticResource BtnPrimary}"/><Button x:Name="LoadNo" Content="Cancel" Style="{StaticResource Btn}" Margin="8,0,0,0"/></StackPanel>
+                </StackPanel></Border>
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0" Width="720"><StackPanel>
                     <TextBlock Text="Updates" Style="{StaticResource Title}" Margin="0,0,0,6"/>
                     <DockPanel><Button x:Name="UpdateNow" DockPanel.Dock="Right" Content="Check now" Style="{StaticResource Btn}" Margin="8,0,0,0"/><Button x:Name="UpdateGet" DockPanel.Dock="Right" Content="Open the download page" Style="{StaticResource BtnPrimary}" Margin="8,0,0,0"/><TextBlock x:Name="UpdateText" VerticalAlignment="Center" TextWrapping="Wrap"/></DockPanel>
                     <CheckBox x:Name="UpdateDaily" Style="{StaticResource Check}" Content="Check once a day" Margin="0,8,0,0"/>
@@ -520,13 +566,28 @@
                 <TextBlock Style="{StaticResource Dim}" Margin="0,2,0,12" Text="Your desktop widget. Drag it anywhere, or right-click it for more. Changes show on the desktop straight away."/>
                 <Border Style="{StaticResource Card}" Width="720"><StackPanel>
                     <CheckBox x:Name="StarShown" Style="{StaticResource Check}" Content="Show Stargazer on the desktop" FontWeight="SemiBold" FontSize="15"/>
+                    <StackPanel x:Name="StarAwayPart" Orientation="Horizontal" Margin="29,0,0,8"><TextBlock x:Name="StarAway" Foreground="{DynamicResource Heading}" VerticalAlignment="Center"/><Button x:Name="StarBack" Content="Show it now" Style="{StaticResource Btn}" Height="28" Margin="12,0,0,0"/></StackPanel>
                     <CheckBox x:Name="StarLocked" Style="{StaticResource Check}" Content="Keep it in place, so it can't be dragged by accident"/>
                     <TextBlock Style="{StaticResource Dim}" Margin="29,0,0,6" Text="It snaps to the edges of the screen while you drag it. Hold Ctrl to place it freely."/>
                     <CheckBox x:Name="StarHover" Style="{StaticResource Check}" Content="Hide it until the mouse is over its place"/>
+                    <CheckBox x:Name="StarTop" Style="{StaticResource Check}" Content="Keep it on top of other windows"/>
+                    <CheckBox x:Name="StarThrough" Style="{StaticResource Check}" Content="Let clicks pass through it" Margin="29,0,0,0"/>
+                    <TextBlock Style="{StaticResource Dim}" Margin="58,0,0,0" Text="To turn this off again, use this page or right-click the icon beside the clock."/>
+                    <DockPanel Margin="0,10,0,0"><StackPanel x:Name="StarSizes" DockPanel.Dock="Right" Orientation="Horizontal"/><TextBlock Text="Text size" VerticalAlignment="Center"/></DockPanel>
                     <DockPanel Margin="0,10,0,0"><TextBlock x:Name="StarAmount" DockPanel.Dock="Right"/><TextBlock Text="Background opacity"/></DockPanel>
                     <Slider x:Name="StarOpacity" Style="{StaticResource Slide}" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" AutomationProperties.Name="Background opacity"/>
                     <DockPanel><TextBlock x:Name="StarFull" DockPanel.Dock="Right" Style="{StaticResource Dim}"/><TextBlock Text="Clear" Style="{StaticResource Dim}"/></DockPanel>
                     <StackPanel x:Name="StarMovingPart" Margin="0,8,0,0"><CheckBox x:Name="StarMoving" Style="{StaticResource Check}" Content="My wallpaper is animated"/><TextBlock Style="{StaticResource Dim}" Margin="29,0,0,0" Text="Uses Windows' own blur, which follows a moving picture. The slider then changes the tint, not the blur."/></StackPanel>
+                </StackPanel></Border>
+                <Border Style="{StaticResource Card}" Margin="0,10,0,0" Width="720"><StackPanel>
+                    <TextBlock Text="Hide Stargazer while these are running" Style="{StaticResource Title}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0"><RadioButton x:Name="Quiet_none" Content="None" Style="{StaticResource Segment}" GroupName="Quiet"/><RadioButton x:Name="Quiet_fullscreen" Content="All full-screen apps" Style="{StaticResource Segment}" GroupName="Quiet"/><RadioButton x:Name="Quiet_programs" Content="Only these programs" Style="{StaticResource Segment}" GroupName="Quiet"/></StackPanel>
+                    <StackPanel x:Name="QuietPrograms" Margin="0,12,0,0">
+                        <StackPanel x:Name="QuietList"/>
+                        <StackPanel Orientation="Horizontal"><Button x:Name="QuietBrowse" Content="Browse…" Style="{StaticResource Btn}" Height="28"/><Button x:Name="QuietPick" Content="Pick from what is running" Style="{StaticResource Btn}" Height="28" Margin="8,0,0,0"/></StackPanel>
+                        <WrapPanel x:Name="QuietRunning"/>
+                        <TextBlock Style="{StaticResource Dim}" Margin="0,8,0,0" Text="It only looks at the names of programs."/>
+                    </StackPanel>
                 </StackPanel></Border>
                 <Border Style="{StaticResource Card}" Margin="0,10,0,0" Width="720"><StackPanel>
                     <DockPanel><Button x:Name="StarReset" DockPanel.Dock="Right" Content="Reset order" Style="{StaticResource Btn}" Height="28"/><StackPanel><TextBlock Text="Sections" Style="{StaticResource Title}"/><TextBlock Text="Drag a section by its dots, or use the arrows. On Stargazer, click a heading to fold it." Style="{StaticResource Dim}"/></StackPanel></DockPanel>
@@ -541,7 +602,7 @@
                 <Border x:Name="ServerCard" Style="{StaticResource Card}" Margin="0,10,0,0" Width="720"><StackPanel>
                     <TextBlock Text="Servers" Style="{StaticResource Title}" Margin="0,0,0,8"/>
                     <StackPanel x:Name="ServerRows"/>
-                    <Button x:Name="ServerAdd" Content="Add a server" Style="{StaticResource Btn}" HorizontalAlignment="Left"/>
+                    <StackPanel Orientation="Horizontal"><Button x:Name="ServerAdd" Content="Add a server" Style="{StaticResource Btn}"/><Button x:Name="ServerCheck" Content="Check now" Style="{StaticResource Btn}" Margin="8,0,0,0"/></StackPanel>
                     <StackPanel x:Name="ServerForm" Visibility="Collapsed"/>
                 </StackPanel></Border>
             </StackPanel>

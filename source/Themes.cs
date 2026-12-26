@@ -15,6 +15,7 @@ namespace Observatory
     public sealed class Palette
     {
         public bool IsDark, Oled;
+        public Starlight Look = Starlight.Plain();
         public string Font;
         public string Caption;          // title bar colour
         public string CaptionText;
@@ -64,6 +65,7 @@ namespace Observatory
         public static readonly Palette Nebula = new Palette
         {
             IsDark = true, Font = "Lato, Segoe UI", Caption = "#080811", CaptionText = "#E0E3F5",
+            Look = Starlight.Night("#3885FF", "#C9C4FF", "#C757F2", "#5B4BE0", "#6E5CC8", "#24233F", "#733C3594", true),
             Colors = new string[,]
             {
                 { "Bg", "#080811" }, { "Panel", "#121121" }, { "Edge", "#24233F" }, 
@@ -83,6 +85,7 @@ namespace Observatory
         public static readonly Palette Void = new Palette
         {
             IsDark = true, Oled = true, Font = "Lato, Segoe UI", Caption = "#000000", CaptionText = "#C8C8C8",
+            Look = Starlight.Night("#6A6A6A", "#C8C8C8", "#ACACAC", null, "#6A6A6A", "#262626", "#262626", false),
             Colors = new string[,]
             {
                 { "Bg", "#000000" }, { "Panel", "#000000" }, { "Edge", "#262626" }, { "Text", "#C8C8C8" }, { "TextDim", "#8C8C8C" }, { "Heading", "#AFAFAF" },
@@ -99,6 +102,7 @@ namespace Observatory
         public static readonly Palette Glass = new Palette
         {
             IsDark = true, Font = "Lato, Segoe UI", Caption = "#101833", CaptionText = "#F4F7FF",
+            Look = Starlight.Night("#6FC3FF", "#F0E8FF", "#E3B4FF", "#5B4BE0", "#B0AEDCFF", "#38FFFFFF", "#803F7FE0", true),
             Colors = new string[,]
             {
                 { "Bg", "#A0101A3C" }, { "Panel", "#17FFFFFF" }, { "Edge", "#2EFFFFFF" }, { "Text", "#F4F7FF" }, { "TextDim", "#C8D0E6" }, { "Heading", "#AEDCFF" },
@@ -156,6 +160,8 @@ namespace Observatory
             for (int i = 0; i < palette.Colors.GetLength(0); i++)
                 set[palette.Colors[i, 0]] = MakeBrush(palette.Colors[i, 1]);
             set["UiFont"] = new FontFamily(palette.Font);
+            // the night sky look needs a little more room under the title, for the horizon
+            bool night = palette.Look.On; set["Look"] = palette.Look; set["HeaderPad"] = new Thickness(22, 12, 22, night ? 26 : 12); set["HeaderBack"] = night ? Brushes.Transparent : set["Header"]; if (night) { set["Shine"] = palette.Look.Glow; set["PagesInk"] = palette.Look.Line; set["TabTint"] = palette.Look.Tab; } set["TopLineHeight"] = night ? 0.0 : 3.0; set["PagesPad"] = new Thickness(22, night ? 2 : 14, 22, 0);
             // as one set: swapped one by one, every color would redraw both windows
             if (target.MergedDictionaries.Count == 0) target.MergedDictionaries.Add(set); else target.MergedDictionaries[0] = set;
         }

@@ -6,7 +6,7 @@ using Microsoft.Win32;
 
 namespace Observatory
 {
-    public class Reading { public double Cpu = double.NaN, CpuGHz = double.NaN, MemoryUsed = double.NaN, MemoryTotal = double.NaN, Gpu = double.NaN, Vram = double.NaN, VramTotal = double.NaN, DiskRead = double.NaN, DiskWrite = double.NaN, Down = double.NaN, Up = double.NaN; public Dictionary<string, double> DriveRead, DriveWrite; public List<Use> TopCpu, TopMemory, TopGraphics; public Dictionary<string, CardUse> Card; }
+    public class Reading { public double Cpu = double.NaN, CpuGHz = double.NaN, Heat = double.NaN, MemoryUsed = double.NaN, MemoryTotal = double.NaN, Gpu = double.NaN, Vram = double.NaN, VramTotal = double.NaN, DiskRead = double.NaN, DiskWrite = double.NaN, Down = double.NaN, Up = double.NaN; public Dictionary<string, double> DriveRead, DriveWrite; public List<Use> TopCpu, TopMemory, TopGraphics; public Dictionary<string, CardUse> Card; }
 
     public class Meters : IDisposable
     {
@@ -18,7 +18,7 @@ namespace Observatory
         [StructLayout(LayoutKind.Sequential)] struct MemoryStatus { public uint Length, Load; public ulong Total, Free, a, b, c, d, e; }
         [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MemoryStatus s);
 
-        IntPtr more, eachRead, eachWrite, eachGpu, eachListed; string card; int turn; readonly Busy busy = new Busy(); public volatile bool WantDrives, WantTop, WantCard;        // only asked for while they are shown
+        IntPtr more, eachRead, eachWrite, eachGpu, eachListed; string card; int turn; readonly Busy busy = new Busy(); readonly Heat heat = new Heat(); public volatile bool WantHeat, WantDrives, WantTop, WantCard;        // only asked for while they are shown
         IntPtr query, cpu, speed, gpu, vram, read, write, down, up; readonly double baseGHz, vramTotal;
         public Meters()
         {
@@ -66,6 +66,11 @@ namespace Observatory
         }
         Reading More(Reading r)
         {
+#if DEMO
+            if (WantHeat) r.Heat = 54;
+#else
+            if (WantHeat) r.Heat = heat.Now();
+#endif
             bool drives = WantDrives, top = WantTop, apps = top || WantCard || turn++ % 5 == 0; if (!drives && !apps) return r;        // the graphics card's history needs one look in ten seconds, even while nobody is watching
 #if DEMO || NOPDH
             double q = Environment.TickCount / 1000.0; r.DriveRead = new Dictionary<string, double> { { "C:", 2e5 }, { "Z:", 2.9e6 } }; r.DriveWrite = new Dictionary<string, double> { { "C:", 9.1e6 + 5e6 * Math.Sin(q / 3) }, { "Z:", 5e5 } }; busy.Take(r, new Dictionary<int, CardUse>(), top);
@@ -84,6 +89,6 @@ namespace Observatory
             foreach (KeyValuePair<string, double> v in Values(counter)) { if (card != null && !v.Key.EndsWith(card, StringComparison.OrdinalIgnoreCase)) continue; string[] p = v.Key.Split('_'); int id; if (p.Length < 2 || !int.TryParse(p[1], out id)) continue; CardUse u; if (!to.TryGetValue(id, out u)) to[id] = u = new CardUse(); if (listed) u.Listed += v.Value; else u.Real += v.Value; }
         }
         static Dictionary<string, double> Letters(IntPtr c) { Dictionary<string, double> o = new Dictionary<string, double>(); foreach (KeyValuePair<string, double> v in Values(c)) if (v.Key.Length == 2 && v.Key[1] == ':') o[v.Key] = v.Value; return o; }
-        public void Dispose() { if (more != IntPtr.Zero) { PdhCloseQuery(more); more = IntPtr.Zero; } if (query != IntPtr.Zero) { PdhCloseQuery(query); query = IntPtr.Zero; } }
+        public void Dispose() { heat.Dispose(); if (more != IntPtr.Zero) { PdhCloseQuery(more); more = IntPtr.Zero; } if (query != IntPtr.Zero) { PdhCloseQuery(query); query = IntPtr.Zero; } }
     }
 }

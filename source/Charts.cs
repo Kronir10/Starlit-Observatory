@@ -11,6 +11,9 @@ namespace Observatory
 {
     public abstract class Chart : FrameworkElement
     {
+        public static readonly DependencyProperty LookProperty = DependencyProperty.Register("Look", typeof(Starlight), typeof(Chart), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        protected Starlight Look { get { return (Starlight)GetValue(LookProperty); } }
+        protected Chart() { SetResourceReference(LookProperty, "Look"); }        // so everything is drawn again when the theme changes
         protected Brush Ink(string key) { return TryFindResource(key) as Brush ?? Brushes.Gray; }
         protected FormattedText Words(string s, double size, string color)
         {
@@ -23,6 +26,11 @@ namespace Observatory
     public class LineGraph : Chart
     {
         public IList<double> Values = new List<double>(); public int Slots = 1800; public double Top = 100;
+        // A comet: faint where the graph begins and clear by the time it reaches now. In fixed places, because a brush that fits itself to a level line would not show at all.
+        Brush FadeIn(string key, double from, double to)
+        {
+            SolidColorBrush ink = Ink(key) as SolidColorBrush; if (ink == null || to - from < 1) return Ink(key); Color c = ink.Color; LinearGradientBrush b = new LinearGradientBrush(new GradientStopCollection { new GradientStop(Starlight.Fade(c, 0.12), 0), new GradientStop(Starlight.Fade(c, 0.75), 0.5), new GradientStop(c, 1) }, new Point(from, 0), new Point(to, 0)) { MappingMode = BrushMappingMode.Absolute }; b.Freeze(); return b;
+        }
         protected override void OnRender(DrawingContext d)
         {
             double w = ActualWidth, h = ActualHeight; if (w < 10 || h < 10) return; Grid(d, w, h); int n = Values.Count, columns = Math.Max(2, (int)(w / 2)); double[] peak = new double[columns]; for (int i = 0; i < columns; i++) peak[i] = double.NaN;
@@ -37,7 +45,9 @@ namespace Observatory
                 }
                 if (first >= 0) a.LineTo(new Point(last * w / (columns - 1), h), false, false);
             }
-            if (first < 0) return; d.DrawGeometry(Ink("PlotFill"), null, area); Pen pen = new Pen(Ink("Plot"), 2) { LineJoin = PenLineJoin.Round }; d.DrawGeometry(null, pen, line);
+            if (first < 0) return; double left = first * w / (columns - 1), right = last * w / (columns - 1); bool night = Look != null && Look.On;
+            d.DrawGeometry(night ? FadeIn("PlotFill", left, right) : Ink("PlotFill"), null, area); Pen pen = new Pen(night ? FadeIn("Plot", left, right) : Ink("Plot"), 2) { LineJoin = PenLineJoin.Round }; d.DrawGeometry(null, pen, line);
+            if (night && last >= columns - 3) Look.DrawTip(d, new Point(right, h - Math.Max(0, Math.Min(1, peak[last] / Top)) * (h - 2) - 1), 3, null);
         }
     }
 
@@ -45,7 +55,7 @@ namespace Observatory
     public class TwoLines : Chart
     {
         public const int Slots = 122; readonly List<double> one = new List<double>(), two = new List<double>();
-        public void Add(double a, double b) { one.Add(a); two.Add(b); if (one.Count > Slots) { one.RemoveAt(0); two.RemoveAt(0); } InvalidateVisual(); }
+        public bool Still; public void Add(double a, double b) { one.Add(a); two.Add(b); if (one.Count > Slots) { one.RemoveAt(0); two.RemoveAt(0); } if (!Still) InvalidateVisual(); }        // Still: nobody can see it now
         protected override void OnRender(DrawingContext d)
         {
             double w = ActualWidth, h = ActualHeight, top = 20000; if (w < 10 || h < 10) return; foreach (double v in one) if (v > top) top = v; foreach (double v in two) if (v > top) top = v;
@@ -79,13 +89,13 @@ namespace Observatory
         protected override void OnRender(DrawingContext d)
         {
             double w = ActualWidth, h = ActualHeight - Foot; if (w < 20 || h < 20) return; d.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, ActualHeight)); Grid(d, w, h); d.DrawLine(new Pen(Ink("TextDim"), 1), new Point(0, Math.Round(h) + 0.5), new Point(w, Math.Round(h) + 0.5)); if (Bars.Count == 0) return;
-            double slot = w / Bars.Count, top = Top(), next = 0;
+            bool night = Look != null && Look.On; double slot = w / Bars.Count, top = Top(), next = 0, room = night && Bars.Exists(delegate(DayBar b) { return b.Odd && !b.Missing; }) ? 16 : 4;        // room above the bars, for the stars
             for (int i = 0; i < Bars.Count; i++)
             {
                 DayBar b = Bars[i]; double x = i * slot, gap = Math.Min(3, slot * 0.2); bool on = Selected == b.Day;
                 if (i == hover && !b.Missing) d.DrawRectangle(Ink("Hover"), null, new Rect(x, 0, slot, h));
                 if (b.Missing) d.DrawRectangle(Ink("Edge"), null, new Rect(x + gap / 2, h - 3, Math.Max(1, slot - gap), 3));
-                else if (b.Value > 0) { double t = Math.Max(2, b.Value / top * (h - 4)); d.DrawRoundedRectangle(Ink(on ? "Plot" : b.Odd ? "Note" : "Older"), null, new Rect(x + gap / 2, h - t, Math.Max(1, slot - gap), t), 2, 2); }
+                else if (b.Value > 0) { double t = Math.Max(2, b.Value / top * (h - room)); if (night && b.Odd) d.DrawGeometry(Look.Tip, null, Starlight.Star(x + slot / 2, h - t - 7, Math.Min(5, slot / 2))); d.DrawRoundedRectangle(Ink(on ? "Plot" : b.Odd ? "Note" : "Older"), null, new Rect(x + gap / 2, h - t, Math.Max(1, slot - gap), t), 2, 2); }
                 if (on) d.DrawRectangle(Ink("Plot"), null, new Rect(x + gap / 2, h + 1, Math.Max(1, slot - gap), 3));
                 bool last = i == Bars.Count - 1; if (last || i % 7 == 0) { FormattedText f = Words(last ? "Today" : b.Day.ToString("MMM d", CultureInfo.CurrentUICulture), 12, on ? "Text" : "TextDim"); double tx = last ? w - f.Width : Math.Max(0, x); if (last && tx < next) continue; if (!last && (tx < next || tx + f.Width > w - 50)) continue; d.DrawText(f, new Point(tx, h + 6)); next = tx + f.Width + 12; }
             }
