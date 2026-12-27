@@ -73,12 +73,12 @@ namespace Observatory
     {
         const double Wide = 280, Spill = 100;
         readonly StarOptions options; readonly ResourceDictionary look; readonly Func<Palette> palette; readonly Func<bool> glass; readonly Action open, writes;
-        Window window; IntPtr handle; Border picture, layer, tint; StackPanel body; BlurEffect blur; Wallpaper paper; string paperMark = ""; int shrink = 1; DateTime paperRead, paperChecked; bool windowsBlur, closing, placing; int taskbarMade; IntPtr hook, hookToo; Desk.WinEvent heard; readonly DispatcherTimer watch = new DispatcherTimer(DispatcherPriority.Send); int looks;
+        Window window; IntPtr handle; Border picture, layer, tint; StackPanel body; BlurEffect blur; Wallpaper paper; string paperMark = ""; byte[] paperCache; int shrink = 1; DateTime paperRead, paperChecked; bool windowsBlur, closing, placing, refit; int taskbarMade; IntPtr hook, hookToo; Desk.WinEvent heard; readonly DispatcherTimer watch = new DispatcherTimer(DispatcherPriority.Background); int looks;
         readonly Dictionary<string, FrameworkElement> parts = new Dictionary<string, FrameworkElement>(); readonly DispatcherTimer clock = new DispatcherTimer(DispatcherPriority.Background); TextBlock time, date, sky, degrees, feels, wind, down, up, read, write, total, first, firstSize, clockSpeed, memory, heat; readonly TextBlock[] sysText = new TextBlock[4]; readonly CometBar[] sysBar = new CometBar[4]; Rectangle topLine; Border edges; FaintStars dust; Horizon horizon; readonly TranslateTransform sway = new TranslateTransform(); StackPanel driveRows, topRows, serverRows; Button go; FrameworkElement drivePart, topPart; Reading last; Dictionary<string, double> free = new Dictionary<string, double>(), size = new Dictionary<string, double>(); Dictionary<string, string> labels = new Dictionary<string, string>(); DateTime drivesRead;
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int RegisterWindowMessage(string s);
 
         public Stargazer(StarOptions o, ResourceDictionary shared, Func<Palette> colors, Func<bool> isGlass, Action openHub, Action openWrites)
-        { options = o; look = shared; palette = colors; glass = isGlass; open = openHub; writes = openWrites; near.Tick += delegate { Near(); }; clock.Tick += delegate { Tick(); }; heard = delegate { Settle(); Look(); looks = 40; watch.Start(); }; watch.Interval = TimeSpan.FromMilliseconds(30); watch.Tick += delegate { Settle(); if (looks % 10 == 0) Look(); if (--looks <= 0) watch.Stop(); }; rest.Tick += delegate { rest.Stop(); Doze(); }; }        // Win+D moves the desktop a moment after it tells us, so keep looking for a second
+        { options = o; look = shared; palette = colors; glass = isGlass; open = openHub; writes = openWrites; near.Tick += delegate { Near(); }; clock.Tick += delegate { Tick(); }; heard = delegate { if (handle != IntPtr.Zero && (!options.Top || !OnTop)) Settle(); Look(); looks = 12; watch.Start(); }; watch.Interval = TimeSpan.FromMilliseconds(100); watch.Tick += delegate { if (handle == IntPtr.Zero) { refit = false; watch.Stop(); return; } if (refit || !options.Top || !OnTop) Settle(); if (looks % 3 == 0) Look(); if (--looks <= 0) { refit = false; watch.Stop(); } }; rest.Tick += delegate { rest.Stop(); Doze(); }; }        // Win+D moves the desktop a moment after it tells us, so keep looking for a second
         public bool Visible { get { return window != null; } }
         public Window Window { get { return window; } }
 
@@ -96,7 +96,7 @@ namespace Observatory
             window.Closed += delegate { if (window == mine) { Drop(); if (!closing) Again(); } }; window.Show(); Place(); Refresh(); Tick(); clock.Start(); Hovering();
         }
         void Again() { DispatcherTimer t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; t.Tick += delegate { t.Stop(); if ((Wanted == null || Wanted()) && window == null) Show(); }; t.Start(); }        // Windows took the window away, for example when Explorer restarted
-        void Drop() { dragging = asleep = covered = net.Still = false; near.Stop(); rest.Stop(); window = null; handle = IntPtr.Zero; clock.Stop(); paper = null; if (hook != IntPtr.Zero) { Desk.UnhookWinEvent(hook); hook = IntPtr.Zero; } if (hookToo != IntPtr.Zero) { Desk.UnhookWinEvent(hookToo); hookToo = IntPtr.Zero; } watch.Stop(); }
+        void Drop() { dragging = asleep = covered = net.Still = refit = false; near.Stop(); rest.Stop(); window = null; handle = IntPtr.Zero; clock.Stop(); paper = null; paperCache = null; if (hook != IntPtr.Zero) { Desk.UnhookWinEvent(hook); hook = IntPtr.Zero; } if (hookToo != IntPtr.Zero) { Desk.UnhookWinEvent(hookToo); hookToo = IntPtr.Zero; } watch.Stop(); }
         public void Hide() { if (window == null) return; closing = true; Window w = window; Drop(); w.Close(); }
         public void Rebuild() { if (window == null) return; Hide(); Show(); }
         void Ready(Window w)
@@ -120,12 +120,13 @@ namespace Observatory
 
         // ---- paused while other windows cover all of it
         bool covered; public bool Covered { get { return covered; } } public event Action CoverChanged;
-        void Look() { if (window == null || handle == IntPtr.Zero) return; bool c = Sight.Covered(handle); if (c == covered) return; covered = net.Still = c; if (!c) { net.InvalidateVisual(); Tick(); } if (CoverChanged != null) CoverChanged(); }
+        void UpdateNetStill() { net.Still = covered || asleep; }
+        void Look() { if (window == null || handle == IntPtr.Zero) return; bool c = Sight.Covered(handle); if (c == covered) return; covered = c; UpdateNetStill(); if (!c && !asleep) { net.InvalidateVisual(); Tick(); } if (CoverChanged != null) CoverChanged(); }
         IntPtr Hook(IntPtr h, int m, IntPtr w, IntPtr l, ref bool done)
         {
             if (m == 0x46 && !placing && !options.Top) { Desk.Pos p = (Desk.Pos)Marshal.PtrToStructure(l, typeof(Desk.Pos)); if ((p.Flags & 4) == 0) { p.After = new IntPtr(1); p.Flags |= 0x200; Marshal.StructureToPtr(p, l, false); } }      // stays behind other windows
             else if (m == taskbarMade && m != 0) window.Dispatcher.BeginInvoke(new Action(Rebuild));
-            else if (m == 0x7E || m == 0x2E0) window.Dispatcher.BeginInvoke(new Action(delegate { paper = null; Settle(); Follow(); looks = 100; watch.Start(); }));        // the resolution, the monitors or the scaling changed; Windows moves things around for a few seconds after that
+            else if (m == 0x7E || m == 0x2E0) window.Dispatcher.BeginInvoke(new Action(delegate { paper = null; paperCache = null; refit = true; Settle(); Follow(); looks = 30; watch.Start(); }));        // the resolution, the monitors or the scaling changed; Windows moves things around for a few seconds after that
             return IntPtr.Zero;
         }
         Desk.Dot grab; double grabX, grabY;
@@ -185,18 +186,18 @@ namespace Observatory
         public event Action Changed; public Action Front;        // Front: takes the focus just before the menu opens. Stargazer itself never has it, and without it the menu would stay open when you click elsewhere
 
         // ---- hidden until the mouse is over it. The window stays where it is, empty but not quite: one part in 255 of black, which nobody can see, still tells Windows that the mouse is on it.
-        Grid frame; bool asleep; readonly DispatcherTimer rest = new DispatcherTimer();
+        Grid frame; bool asleep; public bool Asleep { get { return asleep; } } readonly DispatcherTimer rest = new DispatcherTimer();
         public void Hovering()        // after the choice changed, or when Stargazer appears: shown for a moment, so you know where it is
         {
-            if (window == null) return; Wake(); if (!options.Hover) { window.Background = Brushes.Transparent; return; } window.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)); if (options.Ghost) near.Start(); rest.Interval = TimeSpan.FromSeconds(3); rest.Start();
+            if (window == null) return; Wake(); if (!options.Hover) { window.Background = Brushes.Transparent; return; } window.Background = options.Ghost ? Brushes.Transparent : new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)); if (options.Ghost) near.Start(); rest.Interval = TimeSpan.FromSeconds(3); rest.Start();
         }
         void Peek() { if (window != null && options.Hover && !waking) Hovering(); } bool waking;        // a change you make in the app is shown, even while Stargazer is hidden
         void Fade(double to, int time, Action after) { DoubleAnimation a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation ? time : 1)); Grid mine = frame; if (after != null) a.Completed += delegate { if (frame == mine) after(); }; frame.BeginAnimation(UIElement.OpacityProperty, a); }
-        void Wake() { rest.Stop(); if (window == null || !asleep) return; asleep = false; frame.Visibility = Visibility.Visible; if (windowsBlur) { waking = true; try { Refresh(); } finally { waking = false; } } if (last != null) Take(last); Tick(); Fade(1, 130, null); }
+        void Wake() { rest.Stop(); if (window == null || !asleep) return; asleep = false; UpdateNetStill(); frame.Visibility = Visibility.Visible; if (windowsBlur) { waking = true; try { Refresh(); } finally { waking = false; } } if (!covered) net.InvalidateVisual(); if (last != null) Take(last); Tick(); Fade(1, 130, null); if (CoverChanged != null) CoverChanged(); }
         void Doze()
         {
             if (window == null || !options.Hover || asleep) return; if (MouseIsHere() || dragging || window.ContextMenu.IsOpen) { rest.Interval = TimeSpan.FromMilliseconds(700); rest.Start(); return; }
-            asleep = true; Fade(0, 260, delegate { if (!asleep || window == null) return; frame.Visibility = Visibility.Hidden; if (windowsBlur) Desk.SetAccent(handle, 2, 0, Frost); });
+            asleep = true; UpdateNetStill(); Fade(0, 260, delegate { if (!asleep || window == null) return; frame.Visibility = Visibility.Hidden; if (windowsBlur) Desk.SetAccent(handle, 2, 0, Frost); }); if (CoverChanged != null) CoverChanged();
         }
 
         // ---- the background
@@ -217,7 +218,7 @@ namespace Observatory
             if (window == null) return; if ((glass() && options.Moving) != windowsBlur) { Rebuild(); return; } Palette p = palette(); Night(); bool g = glass(); double amount = g ? options.Frost : options.Solid; Color c;
             if (g) { c = Frost; c.A = (byte)Math.Max(1, amount * 0.0078 * 255); } else { c = Themes.ParseColor(p.Colors[0, 1]); c.A = (byte)Math.Max(1, amount * 2.55); }
             if (windowsBlur) { tint.Background = Brushes.Transparent; Desk.SetAccent(handle, amount < 1 ? 2 : 4, (byte)(amount < 1 ? 0 : c.A), Frost); } else tint.Background = new SolidColorBrush(c);
-            layer.Visibility = g && !windowsBlur && amount >= 1 ? Visibility.Visible : Visibility.Collapsed; if (layer.Visibility != Visibility.Visible && paper != null) { paper = null; picture.Background = null; paperMark = ""; TidySoon(); }        // the wallpaper takes memory, so it is only held while it is shown
+            layer.Visibility = g && !windowsBlur && amount >= 1 ? Visibility.Visible : Visibility.Collapsed; if (layer.Visibility != Visibility.Visible && paper != null) { paper = null; picture.Background = null; paperMark = ""; paperCache = null; TidySoon(); }        // the wallpaper takes memory, so it is only held while it is shown
             layer.Opacity = Math.Min(1, amount / 6); blur.Radius = amount * 0.9; int s0 = blur.Radius < 6 ? 1 : blur.Radius < 16 ? 2 : 4; if (s0 != shrink) { shrink = s0; paper = null; } Follow();
             DropShadowEffect s = null; if (amount < 70) { s = new DropShadowEffect { ShadowDepth = 0, BlurRadius = 7, Opacity = 0.95, Color = p.IsDark ? Colors.Black : Colors.White }; s.Freeze(); } body.Effect = s; dust.Opacity = Math.Min(1, amount / 50);        // over a clear background they would only look like specks on the wallpaper
             if (amount < 50) window.Resources["TextDim"] = look["Text"]; else window.Resources.Remove("TextDim");        // gray text gets lost on a wallpaper
@@ -233,10 +234,15 @@ namespace Observatory
         }
         // Pictures that are no longer shown keep their memory until .NET next tidies up, which can take very long in an app this quiet.
         DispatcherTimer tidy; public void TidySoon() { if (tidy == null) { tidy = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(4) }; tidy.Tick += delegate { tidy.Stop(); System.Threading.ThreadPool.QueueUserWorkItem(delegate { GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); }); }; } tidy.Stop(); tidy.Start(); }
+        static bool SameBytes(byte[] a, byte[] b)
+        {
+            if (a == b) return true; if (a == null || b == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++) if (a[i] != b[i]) return false; return true;
+        }
         void NewPaper()
         {
             if (layer.Visibility != Visibility.Visible || DateTime.UtcNow - paperChecked < TimeSpan.FromSeconds(5)) return; paperChecked = DateTime.UtcNow;
-            try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop")) { byte[] t = k.GetValue("TranscodedImageCache") as byte[]; string mark = k.GetValue("WallPaper") + "|" + k.GetValue("WallpaperStyle") + "|" + (t == null ? "" : Convert.ToBase64String(t)); if (paperMark != "" && mark != paperMark) { paper = null; Follow(); } paperMark = mark; } } catch { }
+            try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop")) { byte[] t = k.GetValue("TranscodedImageCache") as byte[]; string mark = k.GetValue("WallPaper") + "|" + k.GetValue("WallpaperStyle"); if (paperMark != "" && (mark != paperMark || !SameBytes(t, paperCache))) { paper = null; Follow(); } paperMark = mark; paperCache = t; } } catch { }
         }
 
         // ---- the sections

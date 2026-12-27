@@ -228,7 +228,7 @@ namespace Observatory
 
         // ---- VRAM
         const string Rest0 = "Windows and the driver"; static string Mb(double v) { return double.IsNaN(v) ? "–" : Math.Abs(v) >= 1000 * 1048576.0 ? (v / 1073741824).ToString("0.0") + " GB" : (v / 1048576).ToString("0") + " MB"; }
-        void CardFeed() { meters.WantCard = Shown && Get<StackPanel>("PageCard").IsVisible; meters.WantHeat = Shown && Get<StackPanel>("PageOverview").IsVisible || gazer != null && gazer.Visible && !gazer.Covered && star.Open("system"); }
+        void CardFeed() { meters.WantCard = Shown && Get<StackPanel>("PageCard").IsVisible; meters.WantHeat = Shown && Get<StackPanel>("PageOverview").IsVisible || gazer != null && gazer.Visible && !gazer.Covered && !gazer.Asleep && star.Open("system"); }
         void CardPage()
         {
             List<CardApp> all = cards.Apps.Values.Where(a => a.Now >= 1048576).OrderByDescending(a => a.Now).ToList(); CardApp one; if (cardApp == null || !cards.Apps.TryGetValue(cardApp, out one)) { one = null; cardApp = null; }
@@ -366,7 +366,7 @@ namespace Observatory
 
         // ---- Stargazer
         bool settingUp; readonly Dictionary<string, Border> partRows = new Dictionary<string, Border>(); string dragging; const double PartHeight = 40; const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", AllowedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", RunName = "Starlit Observatory"; static string RunLine { get { return "\"" + Assembly.GetExecutingAssembly().Location + "\" --widget"; } } Place place; Sky sky; DateTime skyNext, skyGot; bool skyFailed; bool skyBusy; int skyAsked;
-        void StarFeeds() { bool on = gazer.Visible && !gazer.Covered; meters.WantDrives = on && star.Open("drives"); meters.WantTop = on && star.Open("top"); CardFeed(); if (on) { gazer.Take(now); StarWrites(); gazer.Sky(sky, place != null, skyFailed); ShowServers(); } }
+        void StarFeeds() { bool on = gazer.Visible && !gazer.Covered && !gazer.Asleep; meters.WantDrives = on && star.Open("drives"); meters.WantTop = on && star.Open("top"); CardFeed(); if (on) { gazer.Take(now); StarWrites(); gazer.Sky(sky, place != null, skyFailed); ShowServers(); } }
         // ---- the icon beside the clock, and how the app starts and closes
         readonly Tray tray; bool stay = Settings.Yes("tray.stay", true); ContextMenu menu;
         void TrayMenu()
@@ -457,7 +457,7 @@ namespace Observatory
         }
         void WeatherTime()        // every 20 minutes, and only while the section is on the desktop
         {
-            if (place == null || skyBusy || !star.Shown || !star.On.Contains("weather") || DateTime.UtcNow < skyNext) return; skyBusy = true; Place p = place; int mine = skyAsked; bool metric = RegionInfo.CurrentRegion.IsMetric;
+            if (place == null || skyBusy || !StarWanted || !star.On.Contains("weather") || DateTime.UtcNow < skyNext) return; skyBusy = true; Place p = place; int mine = skyAsked; bool metric = RegionInfo.CurrentRegion.IsMetric;
             ThreadPool.QueueUserWorkItem(delegate { Sky s = null; string wrong = null; try { s = Weather.At(p, metric); } catch (Exception e) { wrong = e.Message; } Window.Dispatcher.BeginInvoke(new Action(delegate { if (mine != skyAsked) return; skyBusy = false; skyNext = DateTime.UtcNow.AddMinutes(s == null ? 3 : 20); if (s == null) { App.Log("weather: " + wrong); if (DateTime.UtcNow - skyGot > TimeSpan.FromHours(2)) { sky = null; skyFailed = true; gazer.Sky(null, true, true); } return; } sky = s; skyGot = DateTime.UtcNow; skyFailed = false; gazer.Sky(s, true, false); })); });
         }
     }
