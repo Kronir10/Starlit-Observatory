@@ -97,6 +97,7 @@ Closing the window keeps the app in the tray, beside the clock. Right-click its 
 ### About the numbers
 
 - "Reached drive" is what Windows really sent to the drive. "App asked for" is what the app wrote. They differ: Windows holds writes back for a while, and a file that is deleted quickly may never reach the drive.
+- The file list shows only the busiest files, about 60 to 80 across all apps, so it adds up to less than an app's total. The total also counts every small file, such as a browser's cache. It covers today, while the file list starts over whenever tracking restarts. A file that several apps write to is listed under the one that wrote the most.
 - Past days come from Windows' own records, which count what apps asked for. Windows sometimes credits part of a big copy to whatever else was running. When several apps jump on the same day, none of them is blamed.
 - On a very busy PC Windows can drop some of its events. The app then says how many it missed.
 
