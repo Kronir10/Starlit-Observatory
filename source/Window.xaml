@@ -316,6 +316,12 @@
             </Setter>
         </Style>
 
+        <!-- a row that opens and closes -->
+        <Style x:Key="Fold" TargetType="Button">
+            <Setter Property="OverridesDefaultStyle" Value="True"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Face" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="5" Padding="9,7,9,7"><ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/></Border>
+                <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource Hover}"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Focus}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+        </Style>
         <!-- on or off -->
         <Style x:Key="Check" TargetType="CheckBox">
             <Setter Property="OverridesDefaultStyle" Value="True"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="MinHeight" Value="32"/><Setter Property="HorizontalAlignment" Value="Left"/>
@@ -431,7 +437,7 @@
         <Rectangle Grid.Row="1" Height="{DynamicResource TopLineHeight}" Fill="{DynamicResource TopLine}"/>
         <Grid Grid.Row="2" Margin="{DynamicResource PagesPad}" HorizontalAlignment="Left">
             <Border x:Name="PagesLine" Height="1" Margin="0,0,0,7" VerticalAlignment="Bottom" Background="{DynamicResource PagesInk}"/>
-            <StackPanel x:Name="Pages" Orientation="Horizontal"><RadioButton x:Name="GoOverview" Content="Overview" Style="{StaticResource Nav}" GroupName="Pages"/><RadioButton x:Name="GoWrites" Content="Write Trails" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoCard" Content="VRAM" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoDrives" Content="Drives" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoStar" Content="Stargazer" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoAbout" Content="About" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/></StackPanel>
+            <StackPanel x:Name="Pages" Orientation="Horizontal"><RadioButton x:Name="GoOverview" Content="Overview" Style="{StaticResource Nav}" GroupName="Pages"/><RadioButton x:Name="GoWrites" Content="Write Trails" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoCard" Content="VRAM" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoDrives" Content="Drives" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoObjects" Content="Unidentified Objects" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoStar" Content="Stargazer" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/><RadioButton x:Name="GoAbout" Content="About" Style="{StaticResource Nav}" GroupName="Pages" Margin="4,0,0,0"/></StackPanel>
         </Grid>
         <ScrollViewer x:Name="Scroller" Grid.Row="3" VerticalScrollBarVisibility="Auto" Focusable="False">
         <Grid Margin="22,14,22,18">
@@ -529,6 +535,25 @@
                 <Border x:Name="DrivesAsk" Style="{StaticResource Card}" Margin="0,0,0,10"><DockPanel><Button x:Name="DrivesTrack" DockPanel.Dock="Right" Content="Start tracking" Style="{StaticResource BtnPrimary}" VerticalAlignment="Center" Margin="18,0,0,0"/><TextBlock TextWrapping="Wrap" VerticalAlignment="Center" Text="Windows only shares the records of some drives with admin rights. Start tracking, and they appear here too."/></DockPanel></Border>
                 <StackPanel x:Name="DriveCards"/>
                 <TextBlock Style="{StaticResource Dim}" Margin="2,2,0,0" Text="Rated life is the maker's promise of how much can be written. Many drives go on working long after it is used up. A TB is 1,000 GB here, as in that promise. Tools that count 1,024 GB show about 9% less."/>
+            </StackPanel>
+
+            <StackPanel x:Name="PageObjects">
+                <DockPanel Margin="0,0,0,12">
+                    <Button x:Name="ObjCheck" DockPanel.Dock="Right" Content="Check again" Style="{StaticResource Btn}" VerticalAlignment="Center" ToolTip="Asks Windows about every file anew, also the ones that haven't changed"/>
+                    <TextBlock x:Name="ObjWhen" DockPanel.Dock="Right" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="14,0,14,0"/>
+                    <StackPanel><TextBlock Text="Unidentified Objects" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource Heading}"/><TextBlock Style="{StaticResource Dim}" Margin="0,2,0,0" Text="What runs on your PC, and whose signature it carries. Unsigned doesn't mean harmful, and signed doesn't mean safe."/></StackPanel>
+                </DockPanel>
+                <Border x:Name="ObjAlert" Background="{DynamicResource WarnBack}" CornerRadius="8" Padding="18,12,14,12" Margin="0,0,0,10" Visibility="Collapsed"><DockPanel><Button x:Name="ObjDismiss" DockPanel.Dock="Right" Content="Dismiss" Style="{StaticResource Btn}" VerticalAlignment="Center" Margin="8,0,0,0"/><Button x:Name="ObjShow" DockPanel.Dock="Right" Content="Show it" Style="{StaticResource Btn}" VerticalAlignment="Center" Margin="14,0,0,0"/><StackPanel><TextBlock x:Name="ObjAlertTitle" FontWeight="SemiBold" FontSize="15" Foreground="{DynamicResource Note}" TextWrapping="Wrap"/><TextBlock x:Name="ObjAlertText" TextWrapping="Wrap" Margin="0,2,0,0"/></StackPanel></DockPanel></Border>
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <RadioButton x:Name="ObjTile0" Style="{StaticResource Tile}" GroupName="ObjTiles" Margin="0,0,0,0" Grid.Column="0"><StackPanel><TextBlock Text="Broken signature" Style="{StaticResource Dim}"/><TextBlock x:Name="ObjNow0" Text="–" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource Text}"/><TextBlock x:Name="ObjSub0" Text=" " Style="{StaticResource Dim}"/></StackPanel></RadioButton>
+                    <RadioButton x:Name="ObjTile1" Style="{StaticResource Tile}" GroupName="ObjTiles" Margin="10,0,0,0" Grid.Column="1"><StackPanel><TextBlock Text="Unsigned" Style="{StaticResource Dim}"/><TextBlock x:Name="ObjNow1" Text="–" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource Text}"/><TextBlock x:Name="ObjSub1" Text=" " Style="{StaticResource Dim}"/></StackPanel></RadioButton>
+                    <RadioButton x:Name="ObjTile2" Style="{StaticResource Tile}" GroupName="ObjTiles" Margin="10,0,0,0" Grid.Column="2"><StackPanel><TextBlock Text="New" Style="{StaticResource Dim}"/><TextBlock x:Name="ObjNow2" Text="–" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource Text}"/><TextBlock x:Name="ObjSub2" Text=" " Style="{StaticResource Dim}"/></StackPanel></RadioButton>
+                    <RadioButton x:Name="ObjTile3" Style="{StaticResource Tile}" GroupName="ObjTiles" Margin="10,0,0,0" Grid.Column="3"><StackPanel><TextBlock Text="Signed" Style="{StaticResource Dim}"/><TextBlock x:Name="ObjNow3" Text="–" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource Text}"/><TextBlock x:Name="ObjSub3" Text=" " Style="{StaticResource Dim}"/></StackPanel></RadioButton>
+                </Grid>
+                <DockPanel Margin="0,12,0,10"><TextBox x:Name="FindObjects" DockPanel.Dock="Right" Width="260" Style="{StaticResource Find}" Tag="Find a program, company or file" AutomationProperties.Name="Find a program, company or file"/><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><RadioButton x:Name="ObjKind0" Content="All" Style="{StaticResource Segment}" GroupName="ObjKinds"/><RadioButton x:Name="ObjKind1" Content="Programs" Style="{StaticResource Segment}" GroupName="ObjKinds"/><RadioButton x:Name="ObjKind2" Content="Services" Style="{StaticResource Segment}" GroupName="ObjKinds"/><RadioButton x:Name="ObjKind3" Content="Drivers" Style="{StaticResource Segment}" GroupName="ObjKinds"/><RadioButton x:Name="ObjKind4" Content="Tasks" Style="{StaticResource Segment}" GroupName="ObjKinds"/></StackPanel></DockPanel>
+                <StackPanel x:Name="ObjGroups"/>
+                <CheckBox x:Name="TellObjects" Style="{StaticResource Check}" Content="Tell me when something new and unsigned is running" Margin="2,2,0,0"/>
+                <TextBlock Style="{StaticResource Dim}" Margin="31,0,0,0" Text="Looks every five minutes while the app is running, but not during full-screen games. Something that starts and stops in between can be missed. This page isn't a virus scanner."/>
             </StackPanel>
 
             <StackPanel x:Name="PageAbout" MaxWidth="720" HorizontalAlignment="Left">

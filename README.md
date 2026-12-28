@@ -12,6 +12,7 @@ It started with a driver bug that quietly wrote hundreds of gigabytes to an SSD.
 - **Write Trails:** which apps write to each drive, how much of it really reaches the drive, and which files. It also reads the daily history Windows already keeps, about two months of it, so there is something to see right away. Days when an app wrote far more than usual are highlighted, and you can get a message when it happens. Click a column to sort by it, type to find an app or file, or export everything for a spreadsheet.
 - **VRAM:** what each app really keeps on the graphics card, now and over time, with a message when an app in the background keeps taking more.
 - **Drives:** wear, total written, temperature and hours, from the drive's own health record.
+- **Unidentified Objects:** which running programs, services, drivers and scheduled tasks carry a valid signature and whose, and which don't. Files that changed after they were signed come first.
 - **Stargazer:** a desktop widget with any of the above, plus a clock, the weather and your own servers. Choose and order its sections, click a heading to fold one down to a single line, set its opacity, and drag it to an edge of the screen to snap it there. Double-click a section to open its page in the app, or right-click for everything else.
 - **Backup:** save your settings to a file, and restore them on this PC or another.
 - Themes: System, Light, Dark, Nebula, Glass (your wallpaper, blurred) and Void (black and gray, for OLED screens).
@@ -39,6 +40,12 @@ A game starting up:
 ### Drives
 
 ![The Drives page in the Nebula theme: four SSDs with wear, total written, days switched on and temperature](images/drives-nebula.png)
+
+### Unidentified Objects
+
+What is unsigned, with one row open:
+
+![The Unidentified Objects page in the Nebula theme: no broken signatures, 1 unsigned, 1 new and 728 signed by 38 companies, above an unsigned scheduled task with its command, when it runs and what its file says it is](images/unidentified-objects-nebula.png)
 
 ### Stargazer
 
@@ -125,6 +132,19 @@ NVMe drives report wear and totals in a standard way. SATA drives don't, and mak
 
 The health record is a hint, not a guarantee. Drives can fail without a warning, so keep backups.
 
+## Unidentified Objects
+
+Most companies sign their programs, so Windows can tell who made a file and whether it has been changed since. This page asks Windows about everything that is running, and about every scheduled task that is switched on.
+
+- **Broken signature:** the file was changed after its maker signed it, or Windows no longer trusts who signed it. Look at these first. A damaged update can cause it too.
+- **Unsigned:** nobody vouches for who made it. Many small tools, mods and home-made scripts are like this, and so is this app. For PowerShell and other programs that run scripts, the script counts, not the program that runs it.
+- **New:** unsigned, and first seen by the app in the past day. What was there the first time you opened the page doesn't count as new.
+- **Signed:** by company. Microsoft also signs many drivers that others made, after testing them. Apps from the Microsoft Store count as signed, because Windows checks their packages itself.
+- **I know this one** moves something to a list of its own, until its file changes.
+- **Messages:** if you want, you get one when something new and unsigned is running. The app then looks every five minutes, but not during full-screen games.
+
+Unsigned doesn't mean harmful, and signed doesn't mean safe. The page only looks: it doesn't stop, remove or judge anything, and it doesn't replace your antivirus. It doesn't look inside programs, at browser extensions, or at the libraries a program loads.
+
 ## Back up your settings
 
 On the About page, **Back up** saves your settings to a file and **Restore** reads them back. The app restarts after restoring.
@@ -137,13 +157,14 @@ The app draws itself with the processor, so it needs next to no graphics memory 
 
 ## Privacy
 
-Everything the app counts stays on your PC. It goes online for three things:
+Everything the app counts stays on your PC. It goes online for four things:
 
 - **The update check:** once a day it asks GitHub for the newest version number. You can switch this off on the About page. Nothing is downloaded or installed by itself.
+- **Certificates:** to check a signature, Windows itself may fetch the certificate of the company that signed it.
 - **The weather,** only if you switch it on in Stargazer: the place you chose is sent to [Open-Meteo](https://open-meteo.com/), whose free service is for non-commercial use.
 - **Your servers,** only if you add some: it connects to each address and port you entered to see if it answers, and sends nothing. The list stays on your PC.
 
-As with any website, each of them can see your IP address.
+As with any website, each of them can see your IP address. **Search the web** on the Unidentified Objects page opens your browser with a search for the name of the file, and nothing else.
 
 ## Remove it
 
@@ -155,7 +176,7 @@ As with any website, each of them can see your IP address.
 ## Troubleshooting
 
 - **Tracking won't start:** the page says why. "Too many tracing tools are running at once" means Windows' limit is reached; close other monitoring tools and try again.
-- **No history:** Windows sometimes has its history file locked. The app tries three ways to read it, and again after ten minutes.
+- **No history:** Windows sometimes has its history file locked. The app tries three ways to read it, and again after ten minutes, then after half an hour, and then every hour.
 - **Reporting a problem:** on the About page, **Show the log file** opens the folder with `log.txt`. It holds times and error messages. A message can include a folder path with your Windows user name in it, so have a look before you share it. If you use background counting, there may be another in `C:\Program Files\Starlit Observatory`.
 
 ## Build it yourself
@@ -173,6 +194,7 @@ Double-click **Build and start.cmd**. It uses the C# compiler that is part of Wi
 | `History.cs`, `Reach.cs` | Reading Windows' own usage history |
 | `Helper.cs`, `Background.cs` | The parts that run with admin rights |
 | `Health.cs` | Reading the drives' health records |
+| `Signed.cs`, `Objects.cs`, `ObjectsPage.cs` | Whose signature a file carries, what is running, and the Unidentified Objects page |
 | `Meters.cs`, `Busy.cs`, `Card.cs`, `Heat.cs` | Live readings, top processes, graphics memory over time, the graphics card's temperature |
 | `Store.cs`, `Settings.cs`, `Backup.cs` | Daily totals, unusual days, the app's settings, and backing them up |
 | `Tray.cs`, `Charts.cs`, `Themes.cs`, `Starlight.cs`, `Weather.cs`, `Window.xaml` | The tray icon, charts, colors, the night sky look of Nebula, Glass and Void, weather and layout |

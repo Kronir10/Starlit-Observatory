@@ -26,8 +26,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Starlit Observatory")]
 [assembly: AssemblyCompany("Kronir")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Kronir")]
-[assembly: AssemblyVersion("1.3.1.0")]
-[assembly: AssemblyFileVersion("1.3.1.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.6.2", FrameworkDisplayName = ".NET Framework 4.6.2")]
 
 namespace Observatory
@@ -116,7 +116,7 @@ namespace Observatory
         static Visibility Show(bool b) { return b ? Visibility.Visible : Visibility.Collapsed; }
 
         bool Shown { get { return Window.IsVisible && Window.WindowState != WindowState.Minimized; } }
-        void WindowShownChanged() { if (Shown) { ShowNow(); Writes(); if (metric >= 0 && Get<StackPanel>("PageOverview").IsVisible) DrawGraph(); if (Get<StackPanel>("PageCard").IsVisible) CardPage(); if (Get<StackPanel>("PageDrives").IsVisible) DrivesPage(); } CardFeed(); }
+        void WindowShownChanged() { if (Shown) { ShowNow(); Writes(); if (metric >= 0 && Get<StackPanel>("PageOverview").IsVisible) DrawGraph(); if (Get<StackPanel>("PageCard").IsVisible) CardPage(); if (Get<StackPanel>("PageDrives").IsVisible) DrivesPage(); if (Get<StackPanel>("PageObjects").IsVisible) ObjectsPage(); } CardFeed(); }
         readonly Application application; readonly StarOptions star = new StarOptions(); readonly Stargazer gazer; bool leaving;
         public Hub(Application a)
         {
@@ -127,7 +127,7 @@ namespace Observatory
             Get<Border>("GraphHost").Child = graph; Get<Border>("DaysHost").Child = chart; Get<Border>("CardHost").Child = cardGraph; Panel night = Get<Grid>("HeaderSky"); night.Children.Add(new Horizon { Header = true }); night.Children.Add(new FaintStars { Wide = true, Tile = 1080, Each = 34 }); choice = Themes.LoadChoice(); Drawing();        // before the first window, or the graphics driver would already be loaded
             foreach (ThemeChoice t in Enum.GetValues(typeof(ThemeChoice))) { ThemeChoice mine = t; RadioButton b = Get<RadioButton>("Theme" + t); b.IsChecked = t == choice; b.Checked += delegate { choice = mine; Themes.SaveChoice(mine); Paint(); }; }
             for (int i = 0; i < 6; i++) { int mine = i; Get<RadioButton>("Tile" + i).Checked += delegate { metric = mine; DrawGraph(); }; } Get<RadioButton>("Tile0").IsChecked = true;
-            Get<RadioButton>("GoOverview").Checked += delegate { Page(0); }; Get<RadioButton>("GoWrites").Checked += delegate { Text("ExportNote").Visibility = Visibility.Collapsed; Page(1); Writes(); }; Get<RadioButton>("GoCard").Checked += delegate { Page(3); CardPage(); }; Get<RadioButton>("GoStar").Checked += delegate { Page(2); }; Get<RadioButton>("GoDrives").Checked += delegate { Page(4); DrivesPage(); }; Get<RadioButton>("GoAbout").Checked += delegate { Page(5); AboutPage(); }; Get<Button>("DrivesTrack").Click += delegate { StartTracking(); DrawDrives(); }; Get<RadioButton>("GoOverview").IsChecked = true;
+            Get<RadioButton>("GoOverview").Checked += delegate { Page(0); }; Get<RadioButton>("GoWrites").Checked += delegate { Text("ExportNote").Visibility = Visibility.Collapsed; Page(1); Writes(); }; Get<RadioButton>("GoCard").Checked += delegate { Page(3); CardPage(); }; Get<RadioButton>("GoStar").Checked += delegate { Page(2); }; Get<RadioButton>("GoDrives").Checked += delegate { Page(4); DrivesPage(); }; Get<RadioButton>("GoObjects").Checked += delegate { Page(6); ObjectsPage(); }; Get<RadioButton>("GoAbout").Checked += delegate { Page(5); AboutPage(); }; Get<Button>("DrivesTrack").Click += delegate { StartTracking(); DrawDrives(); }; Get<RadioButton>("GoOverview").IsChecked = true;
             Get<Button>("BackOn").Click += delegate { BackSwitch(!Background.Installed || backOld); }; Get<Button>("BackOff").Click += delegate { BackSwitch(false); };
             Get<Button>("Track").Click += delegate { if (back) BackSwitch(false); else if (session == null) StartTracking(); else StopTracking(""); };
             Get<Button>("AllApps").Click += delegate { app = null; Get<ListBox>("Apps").SelectedIndex = -1; Writes(); };
@@ -137,7 +137,7 @@ namespace Observatory
             Window.DpiChanged += delegate { Window.Dispatcher.BeginInvoke(new Action(delegate { Afresh(Window); }), DispatcherPriority.Loaded); };        // sizes were rounded for the old scaling; without this, text and icons can end up a pixel out of shape
             Size0(); Window.SourceInitialized += delegate { PutBack(); Paint(); }; Window.Activated += delegate { Rest(false); }; Window.Deactivated += delegate { Rest(true); }; Window.IsVisibleChanged += delegate { WindowShownChanged(); }; Window.StateChanged += delegate { WindowShownChanged(); };
             Window.Closing += delegate(object o, CancelEventArgs e) { if (leaving) return; KeepPlace(); if (star.Shown || stay) { gazer.TidySoon(); e.Cancel = true; Window.Hide(); if (!star.Shown && !Settings.Yes("tray.told", false)) { Settings.Set("tray.told", true); tray.Tell("Still running", "Starlit Observatory is here in the tray. Right-click the icon for more, or to exit.", null); } } else Quit(); }; application.SessionEnding += delegate { KeepPlace(); leaving = true; SaveLog(); uptime.Save(true); };
-            gazer = new Stargazer(star, Window.Resources, delegate { return painted ?? Themes.Resolve(choice, Themes.WindowsUsesDark()); }, delegate { return choice == ThemeChoice.Glass; }, Open, delegate { Get<RadioButton>("GoWrites").IsChecked = true; Open(); }); gazer.Menu = StarMenu; gazer.OpenAt = OpenAt; gazer.Past = PastOf; gazer.Wanted = delegate { return StarWanted; }; gazer.CoverChanged += StarFeeds; tray = new Tray(); gazer.Front = tray.Front; tray.Clicked += Open; tray.Menu += TrayMenu; gazer.Changed += delegate { StarPage(); StarFeeds(); }; StarSetUp(); AlertsSetUp(); AboutSetUp(); TablesSetUp(); ServersSetUp(); QuietSetUp(); BackupSetUp(); StarAway();
+            gazer = new Stargazer(star, Window.Resources, delegate { return painted ?? Themes.Resolve(choice, Themes.WindowsUsesDark()); }, delegate { return choice == ThemeChoice.Glass; }, Open, delegate { Get<RadioButton>("GoWrites").IsChecked = true; Open(); }); gazer.Menu = StarMenu; gazer.OpenAt = OpenAt; gazer.Past = PastOf; gazer.Wanted = delegate { return StarWanted; }; gazer.CoverChanged += StarFeeds; tray = new Tray(); gazer.Front = tray.Front; tray.Clicked += Open; tray.Menu += TrayMenu; gazer.Changed += delegate { StarPage(); StarFeeds(); }; StarSetUp(); AlertsSetUp(); AboutSetUp(); TablesSetUp(); ServersSetUp(); QuietSetUp(); BackupSetUp(); ObjectsSetUp(); StarAway();
             SystemEvents.UserPreferenceChanged += Prefer; Page(0); Paint(); Writes(); meterTimer = new System.Threading.Timer(Measure, null, 200, 2000);
         }
         public void Start(bool quiet) { StartFromHere(); if (quiet) calmUntil = DateTime.UtcNow.AddMinutes(1); if (!quiet) Window.Show(); StarNow(); if (Background.Installed) Listen(new BackSession()); }
@@ -195,7 +195,7 @@ namespace Observatory
         void Rest(bool resting) { if (choice != ThemeChoice.Glass) { if (Window.Resources.Contains("Bg") && glassInk) { glassInk = false; Window.Resources.Remove("Bg"); } return; } glassInk = true; Window.Resources["Bg"] = Themes.MakeBrush(glassOn && !resting ? Themes.Glass.Colors[0, 1] : Themes.GlassAtRest); }
         public static void Afresh(DependencyObject o) { UIElement e = o as UIElement; if (e != null) { e.InvalidateMeasure(); e.InvalidateArrange(); e.InvalidateVisual(); } for (int i = 0, n = VisualTreeHelper.GetChildrenCount(o); i < n; i++) Afresh(VisualTreeHelper.GetChild(o, i)); }
         static bool Effects() { try { return Convert.ToInt32(Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 1) ?? 1) != 0; } catch { return true; } }
-        void Page(int n) { Get<StackPanel>("PageOverview").Visibility = Show(n == 0); Get<StackPanel>("PageWrites").Visibility = Show(n == 1); Get<StackPanel>("PageStar").Visibility = Show(n == 2); Get<StackPanel>("PageCard").Visibility = Show(n == 3); Get<StackPanel>("PageDrives").Visibility = Show(n == 4); Get<StackPanel>("PageAbout").Visibility = Show(n == 5); CardFeed(); Get<ScrollViewer>("Scroller").ScrollToTop(); }
+        void Page(int n) { Get<StackPanel>("PageOverview").Visibility = Show(n == 0); Get<StackPanel>("PageWrites").Visibility = Show(n == 1); Get<StackPanel>("PageStar").Visibility = Show(n == 2); Get<StackPanel>("PageCard").Visibility = Show(n == 3); Get<StackPanel>("PageDrives").Visibility = Show(n == 4); Get<StackPanel>("PageAbout").Visibility = Show(n == 5); Get<StackPanel>("PageObjects").Visibility = Show(n == 6); CardFeed(); Get<ScrollViewer>("Scroller").ScrollToTop(); }
 
         // ---- overview
         void Measure(object o)
@@ -208,7 +208,7 @@ namespace Observatory
         static string Rate(double v) { return double.IsNaN(v) ? "–" : Say.Rate(v); }
         void Measured(Reading r)
         {
-            now = r; if (DateTime.Today != log.Day && (session == null || !started)) { try { log.Turn(DateTime.Now); } catch (Exception e) { App.Log("a new day: " + e.Message); } Warnings(); Writes(); } gazer.Take(r); if (r.Card != null) { cards.Take(r.Card, r.Vram, DateTime.Now, Front); CardWatch(); if (Shown && Get<StackPanel>("PageCard").IsVisible) CardPage(); } WeatherTime(); UpdateTime(); if (Shown && Get<StackPanel>("PageDrives").IsVisible) DrivesPage(); double[] v = { r.Cpu, r.MemoryUsed / r.MemoryTotal * 100, r.Gpu, r.Vram, r.DiskRead + r.DiskWrite, r.Down + r.Up }; for (int i = 0; i < 6; i++) { past[i].Add(v[i]); if (past[i].Count > 1800) past[i].RemoveAt(0); }
+            now = r; if (DateTime.Today != log.Day && (session == null || !started)) { try { log.Turn(DateTime.Now); } catch (Exception e) { App.Log("a new day: " + e.Message); } Warnings(); Writes(); } gazer.Take(r); if (r.Card != null) { cards.Take(r.Card, r.Vram, DateTime.Now, Front); CardWatch(); if (Shown && Get<StackPanel>("PageCard").IsVisible) CardPage(); } WeatherTime(); UpdateTime(); ObjectsTime(); if (Shown && Get<StackPanel>("PageDrives").IsVisible) DrivesPage(); double[] v = { r.Cpu, r.MemoryUsed / r.MemoryTotal * 100, r.Gpu, r.Vram, r.DiskRead + r.DiskWrite, r.Down + r.Up }; for (int i = 0; i < 6; i++) { past[i].Add(v[i]); if (past[i].Count > 1800) past[i].RemoveAt(0); }
             if (!Shown) return; ShowNow(); if (metric >= 0 && Get<StackPanel>("PageOverview").IsVisible) DrawGraph();
         }
         void ShowNow()
