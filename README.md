@@ -22,11 +22,11 @@ It only looks. It never closes, blocks, cleans or changes anything, and the only
 
 ### Write Trails
 
-Pick an app to see its days, or a day to see its apps. This is the driver bug, on its worst day:
+When an app writes far more than usual, the page says so at the top. Here it was one big file copy:
 
-![Write Trails in the Glass theme: NVDisplay.Container.exe day by day, with 89.6 GB on November 12 against a usual day of 32 MB](images/write-trails-one-app-glass.png)
+![Write Trails in the Glass theme: a warning that explorer.exe wrote 44.8 GB on December 27 against a usual day of 199 MB, above the chart of past days](images/write-trails-alert-glass.png)
 
-One app's days, and what reached the drives today, app by app:
+Pick a day to see its apps, or an app to see its days. Here are one app's days, and what reached the drives today, app by app:
 
 ![Write Trails in the Nebula theme: steam.exe day by day, above a table of apps with the drive, how much reached it, and how much the app asked for](images/write-trails-apps-nebula.png)
 
@@ -108,7 +108,7 @@ Right-click Stargazer for its menu, or open the Stargazer page in the app for al
 Stargazer can show whether your servers are up: a game server, Plex, a NAS, anything that answers on a TCP port. On the Stargazer page, tick **Servers**, then choose **Add a server**.
 
 - **Address and ports:** a name or a number, and one or more ports; the server's own settings or manual say which. For a server on the same PC, use `127.0.0.1`. Put a name before each port and Stargazer says which one is down. You can also paste the address of a web page, and the port is taken from it. Stargazer never shows addresses or port numbers, so pictures of it are safe to share.
-- **Messages:** if you want, you get one when a server stops answering and when it is back. The app asks every 30 seconds and only calls a server down after two misses in a row.
+- **Messages:** if you want, you get one when a server stops answering and when it is back. The app asks every 30 seconds, also while it only sits beside the clock, and only calls a server down after two misses in a row.
 - **Buttons:** each server can have its own, and each opens a program or a web page. A program can have launch options, so one game can have a button for each account.
 - **Passwords:** write `{password}` in the launch options and type the password in the box below them. It is kept encrypted in the app's settings, for your Windows account on this PC only. When you press the button, the program gets it as part of its command line, and other programs running on your PC can read that. So use this only for passwords where that is all right.
 
@@ -182,6 +182,7 @@ The code keeps to C# 5, because that is what the compiler included with Windows 
 ## Links and credits
 
 - Made by [Kronir](https://github.com/Kronir10).
+- Thanks to [RankFTW](https://github.com/RankFTW), [sammilucia](https://github.com/sammilucia) and [GS-ZeroHook](https://github.com/GS-ZeroHook) for their contributions.
 - Homepage: [The Ultra+ Wiki](https://theultraplace.com/)
 - Discord: [The Ultra Place](https://discord.gg/UltraPlace)
 - Donations, if you'd like to support the app: [Ko-fi](https://ko-fi.com/kronir)

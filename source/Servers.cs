@@ -110,7 +110,7 @@ namespace Observatory
     public partial class Hub
     {
         List<Server> servers = new List<Server>(); Server editing, draft; bool asking; DateTime askNext, askedLast, calmUntil; readonly DispatcherTimer askTime = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(3) };
-        bool Watched { get { return servers.Count > 0 && star.On.Contains("servers") && (star.Shown || Shown || servers.Any(s => s.Tell)); } }
+        bool Watched { get { return servers.Count > 0 && star.On.Contains("servers"); } }        // also while nothing is on the screen, or the history would have gaps
         readonly Uptime uptime = new Uptime(Path.Combine(App.DataFolder(), "server-history.txt")); bool checking;
         void CheckServers() { if (servers.Count == 0 || checking) return; checking = true; askNext = DateTime.MinValue; gazer.Checking = true; ServerStates(); AskServers(); if (!asking) Checked(); }        // by hand; when a round is on its way already, its answer will do
         void Checked() { if (!checking) return; checking = gazer.Checking = false; ServerStates(); }

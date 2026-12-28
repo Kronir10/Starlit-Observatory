@@ -139,14 +139,14 @@ namespace Observatory
                     using (NamedPipeServerStream pipe = new NamedPipeServerStream(PipeName(sid), PipeDirection.Out, 1, PipeTransmissionMode.Byte, PipeOptions.None, 0, 65536, who))
                     {
                         pipe.WaitForConnection(); StreamWriter to = new StreamWriter(pipe, new UTF8Encoding(false), 65536); Action<List<string>> send = delegate(List<string> lines) { foreach (string l in lines) to.WriteLine(l); to.Flush(); };
-                        send(new List<string> { "BACK\t" + Version + "\t" + began.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }); DateTime next = DateTime.MinValue; Process me = Process.GetCurrentProcess(); TimeSpan cpu = me.TotalProcessorTime; Stopwatch clock = Stopwatch.StartNew();
+                        send(new List<string> { "BACK\t" + Version + "\t" + began.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) }); Rounds rounds = new Rounds(); Process me = Process.GetCurrentProcess(); TimeSpan cpu = me.TotalProcessorTime; Stopwatch clock = Stopwatch.StartNew();
                         while (!ending)
                         {
                             string bad; long lost; List<FileTotal> files = Look(-1); List<string> o = new List<string>(); lock (gate) { bad = trouble; lost = source == null ? 0 : source.Lost; o.Add("DAY\t" + log.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "\t" + log.Minutes.ToString("0.0", CultureInfo.InvariantCulture)); foreach (Total t in log.Today.Values) o.Add("A\t" + Helper.Clean(t.App) + "\t" + t.Drive + "\t" + Helper.N(t.Asked) + "\t" + Helper.N(t.OnDisk)); }
                             foreach (FileTotal f in files) o.Add("F\t" + Helper.Clean(f.Path) + "\t" + Helper.Clean(f.App ?? "") + "\t" + Helper.N(f.Asked) + "\t" + Helper.N(f.OnDisk)); me.Refresh(); TimeSpan now = me.TotalProcessorTime;
                             if (clock.Elapsed.TotalSeconds > 0.5) { o.Add("USE\t" + ((now - cpu).TotalSeconds / clock.Elapsed.TotalSeconds / Environment.ProcessorCount * 100).ToString("0.000", CultureInfo.InvariantCulture) + "\t" + Helper.N(me.WorkingSet64)); cpu = now; clock.Restart(); } if (lost > 0) o.Add("LOST\t" + lost); if (bad != null) o.Add("TROUBLE\t" + Helper.Clean(bad)); o.Add("END"); send(o);
 #if !DEMO
-                            if (DateTime.UtcNow >= next) { int minutes; send(Helper.Past(out minutes)); send(Health.Lines()); next = DateTime.UtcNow.AddMinutes(minutes); GC.Collect(); }
+                            rounds.Go(send);
 #endif
                             Thread.Sleep(2000);
                         }

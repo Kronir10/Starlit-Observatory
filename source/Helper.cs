@@ -13,6 +13,19 @@ using System.Threading;
 
 namespace Observatory
 {
+    // What is read now and then: the health of the drives every hour, and Windows' own write history when it is worth it. Each has its own time, so trouble with one does not hold up the other.
+    public class Rounds
+    {
+        DateTime drives = DateTime.MinValue, past = DateTime.MinValue; int failed;
+        public void Go(Action<List<string>> send)
+        {
+            bool did = false;
+            if (DateTime.UtcNow >= drives) { send(Health.Lines()); drives = DateTime.UtcNow.AddHours(1); did = true; }
+            if (DateTime.UtcNow >= past) { int minutes; send(Helper.Past(ref failed, out minutes)); past = DateTime.UtcNow.AddMinutes(minutes); did = true; }
+            if (did) GC.Collect();
+        }
+    }
+
     public static class Helper
     {
         public static string Clean(string s) { return s.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' '); }
@@ -33,7 +46,7 @@ namespace Observatory
 #endif
                 tracker = new WriteTracker(); if (!tracker.Start()) { send(new List<string> { "PROBLEM\t" + Clean(tracker.Problem) }); return 2; }
                 send(new List<string> { "STARTED" });
-                Thread past = new Thread(delegate() { while (!ended) { int minutes; send(Past(out minutes)); send(Health.Lines()); GC.Collect(); for (int i = 0; i < minutes * 60 && !ended; i++) Thread.Sleep(1000); } }); past.IsBackground = true; past.Priority = ThreadPriority.BelowNormal; past.Start();
+                Thread past = new Thread(delegate() { Rounds rounds = new Rounds(); while (!ended) { rounds.Go(send); Thread.Sleep(1000); } }); past.IsBackground = true; past.Priority = ThreadPriority.BelowNormal; past.Start();
                 Process me = Process.GetCurrentProcess(); TimeSpan cpu = me.TotalProcessorTime; Stopwatch clock = Stopwatch.StartNew();
                 while (!ended && !window.HasExited)
                 {
@@ -50,7 +63,7 @@ namespace Observatory
         }
 
         // Windows often has its history file locked, so there are three ways to read it. Only daily totals per app leave this method.
-        public static List<string> Past(out int minutes)        // minutes until it is worth reading again
+        public static List<string> Past(ref int failed, out int minutes)        // minutes until it is worth reading again; failed counts how often in a row it did not work
         {
             string path = Path.Combine(Environment.SystemDirectory, @"sru\SRUDB.dat"); List<string> refused = new List<string>(); string[] way = { "a normal read", "a read straight from the drive", "Windows' own copy tool" };
             for (int i = 0; i < way.Length; i++)
@@ -59,11 +72,11 @@ namespace Observatory
                     List<HistoryRow> rows; int skipped; Stopwatch t = Stopwatch.StartNew(); using (HistoryFile h = new HistoryFile(new MemoryStream(i == 0 ? Reach.Normally(path) : i == 1 ? Reach.FromDrive(path) : Reach.WithTool(path), false))) { rows = h.Rows(); skipped = h.BadPages; }
                     if (rows.Count == 0) throw new InvalidDataException("no records in it"); int twice = DropTwins(rows); List<string> o = new List<string>();
                     foreach (IGrouping<string, HistoryRow> g in rows.GroupBy(r => r.Utc.AddMinutes(-1).ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "\t" + Clean(AppName(r.App)))) { long w = g.Sum(r => r.Written); if (w > 0) o.Add("H\t" + g.Key + "\t" + w.ToString(CultureInfo.InvariantCulture)); }
-                    o.Add("NOTE\t" + way[i] + " gave " + rows.Count + " records in " + t.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s, " + skipped + " pages skipped" + (twice > 0 ? ", " + twice + " counted twice by Windows" : "") + (refused.Count > 0 ? ". Before that: " + Clean(string.Join("; ", refused.ToArray())) : "")); o.Add("HEND\t"); minutes = i == 2 ? 720 : 60; return o;
+                    o.Add("NOTE\t" + way[i] + " gave " + rows.Count + " records in " + t.Elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + " s, " + skipped + " pages skipped" + (twice > 0 ? ", " + twice + " counted twice by Windows" : "") + (refused.Count > 0 ? ". Before that: " + Clean(string.Join("; ", refused.ToArray())) : "")); o.Add("HEND\t"); minutes = i == 2 ? 720 : 60; failed = 0; return o;
                 }
                 catch (Exception e) { refused.Add(way[i] + ": " + e.Message); }
             string msg = string.Join("; ", refused.ToArray());
-            minutes = msg.Contains("too big") || msg.Contains("compressed or encrypted") ? 720 : 60;
+            failed++; minutes = msg.Contains("too big") || msg.Contains("compressed or encrypted") ? 720 : failed == 1 ? 10 : failed == 2 ? 30 : 60;        // what passes is soon over, and what lasts is not worth much work
             return new List<string> { "HEND\t" + Clean(msg) };
         }
         // Work done through a right-click menu is charged both to the app that did it and to another app in the same menu, with nearly the same figures. Only one is kept.
